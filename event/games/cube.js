@@ -35,7 +35,7 @@ const host = raceHost({
   steps: () => [{ ms: Q_MS, accept: true, reset: true }],
   tries: TRIES, lockMs: LOCK_MS,
   judge: (i, val) => String(val).trim() !== '' && Number(val) === PROBS[i].total,
-  places: 3, placePts: [3, 2, 1], revealMs: params.has('fast') ? 3000 : 10000,   // 정답 공개 10초
+  places: 3, placePts: [3, 2, 1], revealMs: params.has('fast') ? 3000 : 7000, countdownMs: 3000,   // 정답 공개 7초 → 다음 문제 3·2·1
   answer: i => PROBS[i].total + '개'
 });
 
@@ -125,12 +125,12 @@ PLUGINS.cube = {
       const press = k => { if (k === '지우기') this.input = ''; else if (k === '⌫') this.input = this.input.slice(0, -1); else if (this.input.length < 3) this.input += k; $('cDisp').textContent = this.input; };
       for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '지우기', '0', '⌫']) $('cKeys').append(h('button', { onclick: () => press(k) }, k));
       const send = () => {
-        const R = S.race; if (!R || R.revealUntil || S.paused || !this.input) return;
+        const R = S.race; if (!R || R.revealUntil || S.paused || !this.input || (R.countUntil || 0) > hostNow()) return;
         T.send({ k: 'answer', id, q: R.idx, step: 0, val: this.input }); this.pending = Date.now() + 4000;
         this.input = ''; $('cDisp').textContent = ''; this.update(el, id);
       };
       $('cSend').onclick = send;
-      this.onKey = e => { if (!el.isConnected) return removeEventListener('keydown', this.onKey); if (/^[0-9]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter') send(); };
+      this.onKey = e => { if (!el.isConnected) return removeEventListener('keydown', this.onKey); if ((S.race && (S.race.countUntil || 0) > hostNow()) || $('cSend').disabled) return; if (/^[0-9]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter') send(); };
       addEventListener('keydown', this.onKey);
     },
     update(el, id) {
@@ -144,7 +144,7 @@ PLUGINS.cube = {
       const ch = $('cCh'); ch.innerHTML = '<span>이 문제 기회</span>';
       for (let i = 0; i < TRIES; i++) ch.append(h('i', { class: i < m.used ? 'used' : '' }));
       const waiting = Date.now() < this.pending;
-      const can = !R.revealUntil && !S.paused && !m.done && m.lockLeft <= 0 && !waiting;
+      const can = !R.revealUntil && !S.paused && !m.done && m.lockLeft <= 0 && !waiting && !((R.countUntil || 0) > hostNow());
       $('cKeys').querySelectorAll('button').forEach(b => b.disabled = !can); $('cSend').disabled = !can;
       $('cLock').style.width = m.lockPct + '%';
       let st;

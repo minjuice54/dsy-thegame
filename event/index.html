@@ -151,6 +151,11 @@
   #bFoot .lock { color: var(--gold); font-weight: 800; letter-spacing: .05em; }
 
   /* 정답 알림 (맞히는 순간) */
+  #countdown { position: fixed; inset: 0; z-index: 32; background: radial-gradient(ellipse at center, #1d160b, #070604 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; }
+  #countdown .cdLab { font-size: clamp(22px, 3vw, 54px); color: var(--gold); letter-spacing: .3em; font-weight: 800; padding-left: .3em; }
+  #countdown .cdNum { font-size: clamp(120px, 22vw, 380px); font-weight: 900; line-height: 1; color: #fff3d0; text-shadow: 0 0 60px rgba(243,210,127,.6); }
+  #countdown .cdNum.go { animation: cdPop .9s cubic-bezier(.2, 1.4, .4, 1); }
+  @keyframes cdPop { 0% { opacity: 0; transform: scale(2.2); } 25% { opacity: 1; transform: scale(.92); } 45% { transform: scale(1); } 100% { opacity: .85; transform: scale(.96); } }
   #toasts { position: fixed; left: 50%; top: 9vh; transform: translateX(-50%); display: grid; gap: 1vh; justify-items: center; z-index: 35; pointer-events: none; }
   .toast { background: linear-gradient(90deg, #2a1f08, #5a4210, #2a1f08); border: 2px solid var(--gold); color: #fff3d0; border-radius: 16px; padding: 1.4vh 2.6vw; font-size: 2.6vw; font-weight: 900; box-shadow: 0 0 50px rgba(243,210,127,.45); animation: toastIn .5s cubic-bezier(.2,1.5,.4,1), toastOut .5s 3.6s forwards; white-space: nowrap; }
   .toast span { color: #7dffa0; margin-left: .8vw; }
@@ -441,14 +446,14 @@
 
 <div id="reveal" class="hide"><div class="card"><div class="stamp" id="rvStamp">정답</div><div class="lab">THE ANSWER IS</div><div class="ans" id="rvAns"></div><div class="by" id="rvBy"></div><div class="me" id="rvMe"></div></div></div>
 
-<script src="assets/flags-data.js?v=20261222132827"></script>
-<script src="core.js?v=20261222132827"></script>
-<script src="games/word.js?v=20261222132827"></script>
-<script src="games/cube.js?v=20261222132827"></script>
-<script src="games/spot.js?v=20261222132827"></script>
-<script src="games/murdoku.js?v=20261222132827"></script>
-<script src="games/flags.js?v=20261222132827"></script>
-<script src="games/motion.js?v=20261222132827"></script>
+<script src="assets/flags-data.js?v=20261222133432"></script>
+<script src="core.js?v=20261222133432"></script>
+<script src="games/word.js?v=20261222133432"></script>
+<script src="games/cube.js?v=20261222133432"></script>
+<script src="games/spot.js?v=20261222133432"></script>
+<script src="games/murdoku.js?v=20261222133432"></script>
+<script src="games/flags.js?v=20261222133432"></script>
+<script src="games/motion.js?v=20261222133432"></script>
 <script>boot();</script>
 </body>
 </html>

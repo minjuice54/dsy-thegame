@@ -213,7 +213,7 @@ function runHost() {
     else {
       const d = now() - S.pausedAt; S.paused = false;
       if (S.gameEnd) S.gameEnd += d;
-      if (S.race) { S.race.stepEnd += d; if (S.race.revealUntil) S.race.revealUntil += d; }
+      if (S.race) { S.race.stepEnd += d; if (S.race.revealUntil) S.race.revealUntil += d; if (S.race.countUntil) S.race.countUntil += d; }
       for (const id in S.reps) if (S.reps[id].lock) S.reps[id].lock += d;
     }
     publish();
@@ -538,6 +538,16 @@ function raceToasts(mem) {
   [...box.children].forEach(t => { if (!t.dataset.t) { t.dataset.t = 1; setTimeout(() => t.remove(), 4200); } });
   while (box.children.length > 5) box.firstChild.remove();
 }
+function countdownOverlay(mem) {                       // 다음 문제 3·2·1
+  let ov = $('countdown');
+  if (!ov) { ov = h('div', { id: 'countdown', class: 'hide' }, h('div', { class: 'cdLab' }, '다음 문제'), h('div', { class: 'cdNum' })); document.body.append(ov); }
+  const R = S && S.race, left = R && S.phase === 'play' && !S.paused ? (R.countUntil || 0) - hostNow() : 0;
+  if (left <= 0) { ov.classList.add('hide'); if (mem) mem.n = 0; return; }
+  const n = Math.ceil(left / 1000); ov.classList.remove('hide');
+  const num = ov.querySelector('.cdNum');
+  if (num.textContent !== String(n)) { num.textContent = n; num.classList.remove('go'); void num.offsetWidth; num.classList.add('go'); if (mem) SFX.blip(4 - n); }
+  ov.querySelector('.cdLab').textContent = `다음 문제 · ${R.idx + 1}번`;
+}
 function solvedOverlay(myCls, myId) {                  // 정답 공개
   const ov = $('reveal'), R = S.race;
   if (!(S.phase === 'play' && R && R.revealUntil)) { ov.classList.add('hide'); return; }
@@ -567,7 +577,7 @@ function runBoard(cls) {
   const id = 'board-' + cls;
   T.send({ k: 'hello', id }); T.heartbeat(id); setInterval(() => T.heartbeat(id), 4000);
   let mounted = '';
-  const rankMem = {}, barMem = {}, toastMem = {};
+  const rankMem = {}, barMem = {}, toastMem = {}, cdMem = {};
   const sb = $('bSnd');
   const sndUI = () => { const on = SFX.running(); sb.classList.toggle('on', on); sb.textContent = on ? '🔊 효과음' : '🔇 소리 켜기'; };
   sb.onclick = () => { SFX.unlock(); setTimeout(() => { sndUI(); SFX.extra(); }, 150); };
@@ -601,6 +611,7 @@ function runBoard(cls) {
     }
     if (S.phase === 'over' || S.phase === 'ready') { side.innerHTML = ''; barMem.g = null; } else liveBars(side, cls, barMem);
     raceToasts(toastMem);
+    countdownOverlay(cdMem);
     if (S.phase === 'ready' && !(P && P.noLogin)) {             // 우리 반 대표 입장 현황: 안내문 아래 가운데
       const lob = main.querySelector('.lobby'); let seats = main.querySelector('.seats');
       if (lob && !seats) { seats = h('div', { class: 'seats' }); lob.append(seats); }
@@ -654,6 +665,7 @@ function runRep(cls, seat) {
       P.rep.update(main, id, cls);
     }
     solvedOverlay(cls, id);
+    countdownOverlay(null);
     // 맞힌 뒤 다른 반을 기다리는 동안
     let ok = $('repOk'); const R = S.race;
     const show = S.phase === 'play' && R && R.wins && me && me.ok && !R.revealUntil;
@@ -726,9 +738,10 @@ function raceHost(cfg) {
   function openQ(ctx, i) {
     const { S } = ctx;
     if (i >= cfg.count(S) || (S.gameEnd && ctx.now() >= S.gameEnd)) { S.race.idx = i; S.race.over = true; return; }
-    Object.assign(S.race, { idx: i, step: 0, solved: null, wins: [], extra: [], partial: 0, revealUntil: 0, answer: '', pts: 0 });
+    Object.assign(S.race, { idx: i, step: 0, solved: null, wins: [], extra: [], partial: 0, revealUntil: 0, answer: '', pts: 0, countUntil: 0 });
     for (const id in S.reps) Object.assign(S.reps[id], { used: 0, lock: 0, best: 0, bestAt: 0, ok: false });
     enterStep(ctx);
+    if (cfg.countdownMs && i > 0) { S.race.countUntil = ctx.now() + cfg.countdownMs; S.race.stepEnd += cfg.countdownMs; }   // 다음 문제 3·2·1 (그동안 문제는 가리고 시간은 멈춤)
   }
   const tag = r => ({ id: r.id, cls: r.cls, sid: r.sid, name: r.name });
   function win(ctx, r, partial) {                         // 한 반이 등수 안에 들었을 때
@@ -770,7 +783,7 @@ function raceHost(cfg) {
       }
     },
     onMsg(ctx, m) {
-      const { S } = ctx, R = S.race; if (!R || R.over || R.revealUntil) return;
+      const { S } = ctx, R = S.race; if (!R || R.over || R.revealUntil || ctx.now() < (R.countUntil || 0)) return;
       const rep = S.reps[m.id]; if (!rep || rep.run !== S.run || rep.ok) return;
       if (m.q !== R.idx || m.step !== R.step) return;                 // 지난 문제·단계에 보낸 답은 무시
       const st = cfg.steps(R.idx)[R.step]; if (!st.accept) return;
