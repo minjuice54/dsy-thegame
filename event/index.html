@@ -168,6 +168,14 @@
   .cfTab .cv { color: var(--gold); text-align: right; } .cfTab .tt { text-align: right; } .cfTab .tt small { font-size: .55em; color: var(--mute); }
   .cfTab .mv { font-size: 1.4vw; } .mv.up { color: #6ee7a0; } .mv.down { color: #ff7a7a; } .mv.same { color: var(--mute); }
   .confirm .mvpLine { margin-top: 2vh; }
+  .cfTab .hd:nth-child(2) { text-align: left; }
+  .cfTab.g1 { grid-template-columns: 9vw 7vw 7vw 3vw 9vw; } .cfTab.g2 { grid-template-columns: 9vw 7vw 9vw 8vw 9vw 6vw; }
+  .cfTab .rk { color: var(--silver); } .cfTab .row.top .rk, .cfTab .row.top .cl { color: var(--gold); }
+  .cfTab .row.top > * { text-shadow: 0 0 24px rgba(243,210,127,.45); }
+  .cfTab .row.me .cl { text-decoration: underline 3px var(--gold); text-underline-offset: 6px; }
+  .cfTab .plus { color: #7dffa0; text-align: right; font-size: 1.6vw; }
+  .cfTab.g2 .raw { font-size: 1.6vw; }
+  .confirm .next { margin-top: 1.5vh; animation: blink 1.4s infinite; }
 
   .sndBtn { font-size: .95vw; padding: .5vh .8vw; border-radius: 999px; background: #3a1a12; border: 1px solid #a5553a; color: #ffd4c4; animation: blink 1.4s infinite; }
   .sndBtn.on { animation: none; background: var(--panel); border-color: var(--line); color: var(--mute); }

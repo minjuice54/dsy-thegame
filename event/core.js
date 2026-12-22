@@ -406,31 +406,50 @@ function rankScreen(el, st0) {
     if (pos <= 2) { SFX.roll(1.5); if (pos === 0) setTimeout(() => { SFX.fanfare(); confetti(); }, 1600); } else SFX.hit();
   }
 }
-// 게임 끝: 원점수 → 환산 점수 확정, 종합 순위 변화(▲▼)
+// 게임 끝: ① 이번 게임 등수와 환산 점수 → (8초 뒤) ② 종합 순위와 변화(▲▼)
+const CONFIRM_STAGE_MS = 8000;
+function countUp(el, from, delay, dur = 700) {
+  el.querySelectorAll('[data-n]').forEach((e, i) => { const n = +e.dataset.n, f0 = +(e.dataset.f || 0), t0 = performance.now() + (e.dataset.d ? +e.dataset.d : delay + i * 250);
+    const f = t => { if (!e.isConnected) return; const p = Math.min(1, Math.max(0, (t - t0) / dur)); e.textContent = Math.round(f0 + (n - f0) * p); if (p < 1) requestAnimationFrame(f); else SFX.tick(); }; requestAnimationFrame(f); });
+}
 function confirmScreen(el, cls) {
-  const g = GAME(S.game), cv = gameScore(S, g), raw = S.raw[g.id] || {}, blind = g.blind;
-  const now = standings(S), prev = standings(S, g.id), order = order7(cv), first = !Object.keys(prev.per).length;
+  const g = GAME(S.game), cv = gameScore(S, g), raw = S.raw[g.id] || {}, gr = ranksOf(cv);
+  const now = standings(S), prev = standings(S, g.id), first = !Object.keys(prev.per).length;
+  const key = S.run;
+  // ① 이번 게임
   el.innerHTML = '';
-  const box = h('div', { class: 'confirm' }, h('div', { class: 'ct' }, `${g.name} 점수 확정!`),
+  const box1 = h('div', { class: 'confirm' }, h('div', { class: 'ct' }, `${g.name} 결과`),
     h('div', { class: 'cs' }, g.type === 'race' ? `${(S.qn || {})[g.id] || 0}문제 진행 · ${g.max}점 만점으로 환산` : `1등 반 = ${g.max}점, 나머지는 비율대로`));
-  const tab = h('div', { class: 'cfTab' }, ...['반', g.id === 'motion' ? '' : '원점수', '', '이번 게임', blind ? '' : '종합', blind ? '' : '순위'].map(t => h('div', { class: 'hd' }, t)));
-  order.forEach((c, i) => {
-    const d = `animation-delay:${.3 + i * .25}s`, dr = prev.rank[c] - now.rank[c];
-    const mv = dr > 0 ? h('div', { class: 'mv up', style: d }, '▲' + dr) : dr < 0 ? h('div', { class: 'mv down', style: d }, '▼' + -dr) : h('div', { class: 'mv same', style: d }, '–');
-    tab.append(h('div', { class: 'row' + (c === cls ? ' me' : '') },
-      h('div', { style: d }, c + '반'), h('div', { class: 'raw', style: d }, g.id === 'motion' ? '' : String(Math.round((raw[c] || 0) * 10) / 10)), h('div', { class: 'ar', style: d }, g.id === 'motion' ? '' : '→'),
-      h('div', { class: 'cv', style: d, 'data-n': cv[c] }, '0'),
-      blind ? h('div', {}) : h('div', { class: 'tt', style: d }, String(now.tot[c]), h('small', {}, ' 점')),
-      blind ? h('div', {}) : h('div', { style: d, class: 'mv ' + (first ? 'same' : dr > 0 ? 'up' : dr < 0 ? 'down' : 'same') }, now.rank[c] + '등' + (first ? '' : ' ' + mv.textContent))));
-  });
-  box.append(tab);
-  if (blind) box.append(h('div', { class: 'cs', style: 'margin-top:2vh;color:var(--gold)' }, '🔒 종합 순위는 최종 발표 때 공개해요!'));
-  const ml = mvpLine(S, [g.id]); if (ml) box.append(ml);
-  el.append(box);
-  // 숫자가 올라가는 연출
-  el.querySelectorAll('.cv').forEach((e, i) => { const n = +e.dataset.n, t0 = performance.now() + 300 + i * 250;
-    const f = t => { if (!e.isConnected) return; const p = Math.min(1, Math.max(0, (t - t0) / 700)); e.textContent = Math.round(n * p); if (p < 1) requestAnimationFrame(f); else if (i === 0) SFX.tick(); }; requestAnimationFrame(f); });
-  setTimeout(() => SFX.whoosh(), 300); setTimeout(() => SFX.fanfare(), 300 + EV.CLASSES * 250 + 700);
+  const motion = g.id === 'motion';
+  const t1 = h('div', { class: 'cfTab g1' }, ...['이번 게임', '반', motion ? '' : '원점수', '', '점수'].map(t => h('div', { class: 'hd' }, t)));
+  order7(cv).forEach((c, i) => { const d = `animation-delay:${.3 + (EV.CLASSES - 1 - i) * .3}s`;   // 7등부터 아래에서 위로
+    t1.append(h('div', { class: 'row' + (c === cls ? ' me' : '') + (gr[c] === 1 ? ' top' : '') },
+      h('div', { class: 'rk', style: d }, (gr[c] === 1 ? '♛ ' : '') + gr[c] + '등'), h('div', { class: 'cl', style: d }, c + '반'),
+      h('div', { class: 'raw', style: d }, motion ? '' : String(Math.round((raw[c] || 0) * 10) / 10)), h('div', { class: 'ar', style: d }, motion ? '' : '→'),
+      h('div', { class: 'cv', style: d, 'data-n': cv[c], 'data-d': 500 + (EV.CLASSES - 1 - i) * 300 }, '0'))); });
+  box1.append(t1);
+  const ml = mvpLine(S, [g.id]); if (ml) box1.append(ml);
+  if (!g.blind) box1.append(h('div', { class: 'cs next' }, '잠시 뒤 종합 순위가 나와요…'));
+  else box1.append(h('div', { class: 'cs next', style: 'color:var(--gold)' }, '🔒 종합 순위는 최종 발표 때 공개해요!'));
+  el.append(box1);
+  countUp(t1, 0, 0);
+  setTimeout(() => SFX.whoosh(), 300); setTimeout(() => SFX.fanfare(), 300 + EV.CLASSES * 300 + 500);
+  if (g.blind) return;
+  // ② 종합 순위
+  setTimeout(() => {
+    if (!el.isConnected || !S || S.phase !== 'over' || S.run !== key) return;
+    el.innerHTML = '';
+    const box2 = h('div', { class: 'confirm' }, h('div', { class: 'ct' }, '종합 순위'), h('div', { class: 'cs' }, `${GAME_LIST.filter(x => S.done[x.id]).length}개 게임 합계`));
+    const t2 = h('div', { class: 'cfTab g2' }, ...['순위', '반', '지난 점수', `+ ${g.short}`, '종합', first ? '' : '변화'].map(t => h('div', { class: 'hd' }, t)));
+    order7(now.tot).forEach((c, i) => { const d = `animation-delay:${.2 + i * .15}s`, dr = prev.rank[c] - now.rank[c];
+      t2.append(h('div', { class: 'row' + (c === cls ? ' me' : '') + (now.rank[c] === 1 ? ' top' : '') },
+        h('div', { class: 'rk', style: d }, (now.rank[c] === 1 ? '♛ ' : '') + now.rank[c] + '등'), h('div', { class: 'cl', style: d }, c + '반'),
+        h('div', { class: 'raw', style: d }, String(prev.tot[c])), h('div', { class: 'plus', style: d }, '+' + cv[c]),
+        h('div', { class: 'tt', style: d, 'data-n': now.tot[c], 'data-f': prev.tot[c] }, String(prev.tot[c])),
+        first ? h('div', {}) : h('div', { class: 'mv ' + (dr > 0 ? 'up' : dr < 0 ? 'down' : 'same'), style: d }, dr > 0 ? '▲' + dr : dr < 0 ? '▼' + -dr : '–'))); });
+    box2.append(t2); el.append(box2);
+    countUp(t2, 0, 900, 900); SFX.whoosh(); setTimeout(() => SFX.hit(), 900 + EV.CLASSES * 250 + 900);
+  }, CONFIRM_STAGE_MS);
 }
 // 이번 게임 실시간 막대 (원점수)
 function liveBars(el, myCls, mem) {
@@ -452,7 +471,7 @@ function liveBars(el, myCls, mem) {
 }
 // 아래 종합 띠
 function totalFoot(el, myCls) {
-  if (!S || S.phase === 'lobby' || S.phase === 'rank') { el.innerHTML = ''; return; }
+  if (!S || S.phase === 'lobby' || S.phase === 'rank' || S.phase === 'over') { el.innerHTML = ''; return; }   // 점수 확정 화면에서는 종합을 미리 보여 주지 않는다
   if (blindNow(S)) { el.innerHTML = '<span class="lab">종합</span><span class="lock">🔒 마지막 게임! 종합 순위는 최종 발표 때 공개돼요</span>'; return; }
   const st = standings(S); if (!Object.keys(st.per).length) { el.innerHTML = '<span class="lab">종합</span><span class="lock" style="color:var(--mute)">첫 게임이 끝나면 종합 순위가 나와요</span>'; return; }
   el.innerHTML = ''; el.append(h('span', { class: 'lab' }, '종합'));
