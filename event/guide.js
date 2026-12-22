@@ -9,7 +9,9 @@ const GIMG = n => 'assets/guide/' + n;
 
 const GUIDE = [
   { id: 'open', name: '오프닝',
-    note: '오늘은 2학년 7개 반이 6개 영역 게임으로 최강반을 가립니다. 지금은 크롬북을 닫고 화면을 봐 주세요.' },
+    note: 'DSY : THE GAME, 최강반을 가려라! 지금은 크롬북을 닫고 화면을 봐 주세요.' },
+  { id: 'areas', name: '6개 영역 소개',
+    note: '여러분은 6개의 영역에서 대결을 펼칩니다! 기억력의 인지, 눈썰미의 관찰, 계산의 수리, 몸으로 하는 신체, 말의 언어, 머리를 쓰는 추리. 반에서 잘하는 친구가 다 다르니까 모두가 주인공이에요.' },
   { id: 'score', name: '점수 방식',
     note: '게임마다 점수를 만점 기준으로 바꿔 더해요. 신체 200점, 나머지 100점, 모두 700점. 게임이 끝날 때마다 이번 게임 순위와 종합 순위가 나와요.' },
   { id: 'game', g: 'flags', name: '만국기', area: '인지영역', tags: ['대표 4명', '반별 합산', '100점'],
@@ -45,6 +47,14 @@ const GUIDE = [
   { id: 'seat', name: '대표석 준비',
     note: '대표석 크롬북 4대에서 대표 입장 링크를 열고, 우리 반 번호를 눌러 주세요. 학번은 게임이 시작되기 직전에 그 게임 대표가 입력해요.' }
 ];
+const AREAS6 = [
+  ['인지영역', '만국기', '스쳐 가는 국기를 외워서 골라라!', 'flags1.webp', '2교시'],
+  ['관찰영역', '달라진 그림 찾기', '커튼이 열리면 달라진 5곳을 찾아라!', 'spot1.webp', '2교시'],
+  ['수리영역', '큐브 세기', '숨은 큐브까지 몇 개인지 세어라!', 'cube1.webp', '2교시'],
+  ['신체영역', '모션 게임 6종', '카메라 앞에서 몸으로 대결하라!', '', '3교시', '🕺'],
+  ['언어영역', '히든 워드', '하나씩 열리는 힌트로 숨은 단어를 맞혀라!', 'word1.webp', '3교시'],
+  ['추리영역', '머토쿠', '단서를 모아 범인을 지목하라!', 'murdoku1.webp', '4교시']
+];
 const MOTION6 = [
   ['마음 바구니', '두 손으로 바구니를 들고 좋은 말(하트)만 담기', '#ffc2d1'],
   ['두더지 잡기', '나타난 두더지를 손발로 빠르게 터치', '#caffbf'],
@@ -78,6 +88,21 @@ const MOTION6 = [
 .gdRules li::before { content: counter(r); position: absolute; left: 0; top: .2vh; width: 3.3vh; height: 3.3vh; border-radius: 50%; background: var(--gold); color: #1d1408; font-weight: 900; font-size: 2vh; display: grid; place-items: center; }
 .gdRules b, .gdBig b { color: var(--gold); }
 .gdCenter { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4vh; text-align: center; }
+.gd.gdTitle { align-items: center; justify-content: center; gap: 3vh; padding: 0; }
+.gd.gdTitle img { max-width: 92vw; max-height: 74vh; border-radius: 10px; animation: gdZoom 1.2s ease-out; }
+.gd.gdTitle .heroSub { font-size: 4.6vh; letter-spacing: .5em; color: var(--gold); font-weight: 900; }
+@keyframes gdZoom { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: none; } }
+.gdAreasHead { text-align: center; } .gdAreasHead .k { font-size: 1.9vh; letter-spacing: .5em; color: var(--violet); font-family: "Courier New", monospace; }
+.gdAreasHead h2 { margin: .4vh 0 0; font-size: 6vh; color: var(--gold); animation: gdIn .6s both; }
+.gdAreas { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 1.6vw; }
+.gdAreas .a { background: var(--panel); border: 1px solid #5b4a2a; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; animation: gdPop .55s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes gdPop { from { opacity: 0; transform: translateY(24px) scale(.9); } to { opacity: 1; transform: none; } }
+.gdAreas .th { flex: 1; min-height: 0; background: #000; display: grid; place-items: center; overflow: hidden; }
+.gdAreas .th img { width: 100%; height: 100%; object-fit: cover; }
+.gdAreas .th .ic { font-size: 11vh; } .gdAreas .a:nth-child(4) .th { background: linear-gradient(135deg, #ffc2d1, #a0c4ff); }
+.gdAreas .tx { padding: 1.3vh 1.2vw 1.5vh; display: flex; flex-direction: column; gap: .4vh; }
+.gdAreas .tx small { color: var(--violet); font-weight: 800; font-size: 1.9vh; letter-spacing: .08em; }
+.gdAreas .tx b { font-size: 3.4vh; color: var(--gold); } .gdAreas .tx span { font-size: 2.3vh; }
 .gdBig { font-size: 3.4vh; line-height: 1.6; }
 .gdOpen img { max-height: 46vh; max-width: 80vw; border-radius: 14px; }
 .gdFlow { display: flex; gap: 1.4vw; align-items: stretch; }
@@ -193,13 +218,14 @@ function buildSlide(root, sl, cls, mem) {
   const head = (k, t, pg) => h('div', { class: 'gdHead' }, h('span', { class: 'k' }, k), h('h2', {}, t), pg ? h('span', { class: 'pg' }, pg) : null);
   const html = (tag, cl, s) => { const e = h(tag, { class: cl }); e.innerHTML = s; return e; };
   if (sl.id === 'open') {
-    root.append(h('div', { class: 'gdCenter gdOpen' }, h('img', { src: '../assets/title.jpg', alt: '' }),
-      html('div', 'gdBig', '2학년 7개 반 · <b>6개 영역 게임</b>으로 최강반을 가려요'),
-      h('div', { class: 'gdFlow' },
-        html('div', 'per', '<b>2교시</b><span>만국기 · 달라진 그림 · 큐브</span>'),
-        html('div', 'per', '<b>3교시</b><span>신체(모션 6종) · 히든 워드</span>'),
-        html('div', 'per', '<b>4교시</b><span>머토쿠 → 최종 순위 · 시상</span>')),
-      html('div', 'gdSmall', '지금은 크롬북을 닫고 화면을 봐 주세요')));
+    root.classList.add('gdTitle');
+    root.append(h('img', { src: '../assets/title.jpg', alt: 'DSY : THE GAME' }), h('div', { class: 'heroSub' }, '최강반을 가려라'));
+  } else if (sl.id === 'areas') {
+    const grid = h('div', { class: 'gdAreas' });
+    AREAS6.forEach(([area, name, desc, img, per, icon], i) => grid.append(h('div', { class: 'a', style: `animation-delay:${0.5 + i * 0.45}s` },
+      h('div', { class: 'th' }, img ? h('img', { src: GIMG(img), alt: '' }) : h('span', { class: 'ic' }, icon)),
+      h('div', { class: 'tx' }, h('small', {}, area + ' · ' + per), h('b', {}, name), h('span', {}, desc)))));
+    root.append(h('div', { class: 'gdAreasHead' }, h('span', { class: 'k' }, '6 AREAS'), h('h2', {}, '6개의 영역에서 대결을 펼친다!')), grid);
   } else if (sl.id === 'score') {
     const t = h('table', { class: 'gdT' }, h('tr', {}, h('th', {}, '영역'), h('th', {}, '게임'), h('th', {}, '만점')));
     for (const gg of GAME_LIST) t.append(h('tr', {}, h('td', {}, gg.area), h('td', {}, gg.id === 'motion' ? '모션 게임 6종' : gg.name), h('td', { class: 'n' }, gg.max + '점')));
