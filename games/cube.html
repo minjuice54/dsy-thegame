@@ -261,6 +261,11 @@ window.__cube = { makeProblem, LEVELS, SEED };
 <script>/* 학생 연습용(?solo): 대표 버튼은 숨기고 연습만 */
 if (new URLSearchParams(location.search).has('solo')) {
   document.documentElement.classList.add('solo');
+  addEventListener('DOMContentLoaded', () => {                    // 어느 화면에서든 연습 목록으로
+    const home = document.createElement('a'); home.href = '../practice.html'; home.textContent = '← 연습 목록'; home.id = 'soloHome';
+    home.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:9999;padding:10px 18px;border-radius:999px;background:rgba(20,16,10,.92);border:1px solid #c99a3c;color:#f3d27f;font:800 16px/1 "Pretendard","Malgun Gothic",sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.5)';
+    document.body.append(home);
+  });
   const st = document.createElement('style'); st.textContent = '.solo #reps, .solo #repBtns, .solo .modes { display: none !important; }'; document.head.append(st);
   
 }
