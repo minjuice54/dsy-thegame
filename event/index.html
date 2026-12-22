@@ -75,7 +75,7 @@
   #hFeed { font-size: 14px; line-height: 1.7; max-height: 220px; overflow: auto; }
 
   /* ---------- 전자칠판 ---------- */
-  #board { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+  #board { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
   #board .bhead { display: flex; align-items: center; gap: 1.4vw; padding: 1vh 2vw; border-bottom: 1px solid var(--line); background: rgba(8,7,5,.85); }
   #board .bhead .brand { font-size: 1vw; letter-spacing: .4em; color: var(--violet); }
   #board .bhead #bGame { font-size: 1.8vw; font-weight: 900; }
@@ -97,15 +97,76 @@
   .heroSub { font-size: 1.8vw; color: var(--gold); letter-spacing: .3em; font-weight: 700; }
   #bMain.rankStage { background: radial-gradient(ellipse at 50% 0%, rgba(243,210,127,.18), transparent 55%),
     repeating-conic-gradient(#14110b 0 25%, #0b0906 0 50%) 50% 100% / 6vw 6vw; border-radius: 14px; }
-  .crown { text-align: center; font-size: 4vw; color: var(--gold); text-shadow: 0 0 30px rgba(243,210,127,.6); margin-top: 1vh; line-height: 1; }
-  .rankTitle { text-align: center; font-size: 4vw; font-weight: 900; color: var(--gold); margin: 1vh 0 2vh; }
+  .crown { text-align: center; font-size: 3vw; color: var(--gold); text-shadow: 0 0 30px rgba(243,210,127,.6); margin-top: 1vh; line-height: 1; }
+  .rankTitle { text-align: center; font-size: 3.2vw; font-weight: 900; color: var(--gold); margin: .5vh 0 1.5vh; line-height: 1.15; }
   .rankTitle small { display: block; font-size: 1.2vw; color: var(--mute); font-weight: 600; }
-  .rankList { display: grid; gap: 1vh; max-width: 60vw; margin: 0 auto; }
-  .rankRow { display: grid; grid-template-columns: 8vw 1fr 10vw; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 1.2vh 2vw; font-size: 2.4vw; font-weight: 900; opacity: 0; animation: rise .6s forwards; }
+  .rankList { display: grid; gap: .8vh; max-width: 64vw; margin: 0 auto; }
+  .rankRow { display: grid; grid-template-columns: 8vw 7vw 1fr 9vw; align-items: center; gap: 1vw; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: .9vh 2vw; font-size: 2.2vw; font-weight: 900; opacity: 0; animation: rise .6s forwards; }
   .rankRow.r1 { background: linear-gradient(90deg, #5a4210, #2a1f08); border-color: var(--gold); color: var(--gold); box-shadow: 0 0 40px rgba(243,210,127,.35); }
   .rankRow.r1 .rk::before { content: '♛ '; }
   .rankRow .pt { text-align: right; }
   @keyframes rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+  /* 순위 공개 (한 반씩) */
+  .rankRow.hid { opacity: 1; animation: none; color: #4a4030; background: rgba(26,23,16,.6); border-style: dashed; box-shadow: none; }
+  .rankRow.stay { opacity: 1; animation: none; }
+  .rankRow.drum { animation: rise .6s 1.5s forwards; }
+  .rankRow .gp { font-size: 1.1vw; color: var(--mute); font-weight: 700; text-align: right; }
+  .rankRow.r1 .gp { color: #e8cf8f; }
+  .mvpLine { max-width: 60vw; margin: 2vh auto 0; display: flex; flex-wrap: wrap; gap: .6vw; justify-content: center; font-size: 1.15vw; opacity: 0; animation: rise .6s 1s forwards; }
+  .mvpLine span { background: rgba(243,210,127,.1); border: 1px solid var(--line); border-radius: 999px; padding: .5vh 1vw; } .mvpLine b { color: var(--gold); }
+  .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden; }
+  .confetti i { position: absolute; top: -3vh; width: .9vw; height: 1.6vw; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+  /* 이번 게임 실시간 막대 */
+  .bars { display: grid; gap: .7vh; }
+  .bars .bar { position: relative; display: grid; grid-template-columns: 3.2vw 1fr 3.6vw; align-items: center; gap: .5vw; font-size: 1.3vw; font-weight: 800; transition: transform .6s; }
+  .bars .bar .tr { height: 3.4vh; background: rgba(255,255,255,.05); border-radius: 8px; overflow: hidden; }
+  .bars .bar .fl { height: 100%; background: linear-gradient(90deg, #8a6a2f, var(--gold)); border-radius: 8px; transition: width .6s cubic-bezier(.2,1.2,.4,1); }
+  .bars .bar b { text-align: right; font-size: 1.8vw; color: var(--silver); }
+  .bars .bar.me .tr { outline: 2px solid var(--gold); }
+  .bars .bar.lead b { color: var(--gold); }
+  .bars .bar .plus { position: absolute; right: 0; top: -1.4vh; color: #7dffa0; font-size: 1.6vw; font-weight: 900; animation: plusUp 1.6s forwards; }
+  @keyframes plusUp { 0% { opacity: 0; transform: translateY(10px) scale(.6); } 20% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-18px); } }
+  .qinfo { margin-top: 1.4vh; font-size: 1vw; color: var(--mute); line-height: 1.6; }
+
+  /* 아래 종합 띠 */
+  #bFoot { display: flex; align-items: center; gap: .8vw; padding: .9vh 2vw; border-top: 1px solid var(--line); background: rgba(8,7,5,.9); font-size: 1.25vw; overflow: hidden; }
+  #bFoot:empty { display: none; }
+  #bFoot .lab { color: var(--violet); letter-spacing: .3em; font-weight: 800; font-size: 1vw; margin-right: .4vw; }
+  #bFoot .chip { display: flex; gap: .5vw; align-items: baseline; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: .4vh 1.1vw; font-weight: 800; white-space: nowrap; }
+  #bFoot .chip i { font-style: normal; color: var(--mute); font-size: .85em; } #bFoot .chip b { color: var(--silver); }
+  #bFoot .chip.first { border-color: var(--gold); color: var(--gold); } #bFoot .chip.first b { color: var(--gold); }
+  #bFoot .chip.me { outline: 2px solid var(--gold); }
+  #bFoot .lock { color: var(--gold); font-weight: 800; letter-spacing: .05em; }
+
+  /* 정답 알림 (맞히는 순간) */
+  #toasts { position: fixed; left: 50%; top: 9vh; transform: translateX(-50%); display: grid; gap: 1vh; justify-items: center; z-index: 35; pointer-events: none; }
+  .toast { background: linear-gradient(90deg, #2a1f08, #5a4210, #2a1f08); border: 2px solid var(--gold); color: #fff3d0; border-radius: 16px; padding: 1.4vh 2.6vw; font-size: 2.6vw; font-weight: 900; box-shadow: 0 0 50px rgba(243,210,127,.45); animation: toastIn .5s cubic-bezier(.2,1.5,.4,1), toastOut .5s 3.6s forwards; white-space: nowrap; }
+  .toast span { color: #7dffa0; margin-left: .8vw; }
+  .toast.extra { font-size: 1.6vw; background: rgba(26,23,16,.95); border-width: 1px; box-shadow: none; padding: .9vh 1.8vw; }
+  @keyframes toastIn { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+  @keyframes toastOut { to { opacity: 0; transform: translateY(-14px); } }
+
+  /* 게임 끝: 점수 확정 */
+  .confirm { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2vh; }
+  .confirm .ct { font-size: 3.4vw; font-weight: 900; color: var(--gold); } .confirm .cs { font-size: 1.2vw; color: var(--mute); margin-top: -1vh; }
+  .cfTab { display: grid; grid-template-columns: 6vw 6vw 3vw 8vw 9vw 7vw; gap: .7vh 1vw; align-items: center; font-size: 2vw; font-weight: 900; margin-top: 1vh; }
+  .cfTab .hd { font-size: 1vw; color: var(--mute); font-weight: 700; letter-spacing: .1em; text-align: right; } .cfTab .hd:first-child { text-align: left; }
+  .cfTab .row { display: contents; } .cfTab .row > * { opacity: 0; animation: rise .5s forwards; }
+  .cfTab .raw { color: var(--mute); text-align: right; } .cfTab .ar { color: var(--line); text-align: center; }
+  .cfTab .cv { color: var(--gold); text-align: right; } .cfTab .tt { text-align: right; } .cfTab .tt small { font-size: .55em; color: var(--mute); }
+  .cfTab .mv { font-size: 1.4vw; } .mv.up { color: #6ee7a0; } .mv.down { color: #ff7a7a; } .mv.same { color: var(--mute); }
+  .confirm .mvpLine { margin-top: 2vh; }
+
+  .sndBtn { font-size: .95vw; padding: .5vh .8vw; border-radius: 999px; background: #3a1a12; border: 1px solid #a5553a; color: #ffd4c4; animation: blink 1.4s infinite; }
+  .sndBtn.on { animation: none; background: var(--panel); border-color: var(--line); color: var(--mute); }
+  @keyframes blink { 50% { opacity: .45; } }
+  label.snd { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--mute); }
+  #repOk { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: linear-gradient(90deg, #2a1f08, #5a4210); border: 2px solid var(--gold); color: #fff3d0; padding: 12px 28px; border-radius: 14px; font-size: 22px; font-weight: 900; z-index: 25; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+  #reveal .wins { display: grid; gap: 6px; margin-top: 6px; } #reveal .wins div { font-size: 1em; }
+  #reveal .extra { margin-top: 8px; font-size: .7em; color: #7a6a55; font-weight: 700; }
+  #reveal.banner .wins { display: flex; gap: 18px; margin: 0; } #reveal.banner .extra { display: none; }
 
   /* ---------- 대표 ---------- */
   #rep { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
@@ -300,12 +361,15 @@
           <button id="hLobby">대기 화면</button>
           <button class="gold" id="hRankMid">중간 순위 발표</button>
           <button class="gold" id="hRankFinal">최종 순위 발표</button>
+          <button class="pri" id="hRankNext">다음 공개 ▶</button>
+          <button id="hRankAll">모두 공개</button>
+          <label class="snd"><input type="checkbox" id="hSound"> 전자칠판 효과음</label>
         </div>
       </div>
       <div class="box"><h3>대표 접속 (초록 = 입장 · 주황 = 대기 시간 · 회색 = 기회 끝)</h3><div id="hGrid"></div></div>
     </div>
     <div>
-      <div class="box"><h3>점수 (게임 칸: 원점수 (등수 순위점수) · 감점은 직접 입력)</h3><table id="hScore"></table></div>
+      <div class="box"><h3>점수 (게임 칸: 원점수 → 환산 점수 · 신체 200점, 나머지 100점 만점 · 감점은 직접 입력)</h3><table id="hScore"></table></div>
       <div class="box"><h3>기록</h3><div id="hFeed"></div></div>
       <div class="box"><h3>관리</h3><button class="danger" id="hReset">모든 점수 지우기 (리허설 후)</button></div>
     </div>
@@ -314,8 +378,10 @@
 
 <!-- =================== 전자칠판 =================== -->
 <section id="board" class="hide">
-  <div class="bhead"><span class="brand mono">DSY : THE GAME</span><span id="bGame"></span><span id="bClass" class="badge"></span><span id="bConn" class="badge"></span><span id="bTimer" class="mono"></span></div>
+  <div class="bhead"><span class="brand mono">DSY : THE GAME</span><span id="bGame"></span><span id="bClass" class="badge"></span><span id="bConn" class="badge"></span><button id="bSnd" class="sndBtn">🔇 소리 켜기</button><span id="bTimer" class="mono"></span></div>
   <div class="bbody"><div id="bMain"></div><div id="bSide"></div></div>
+  <div id="bFoot"></div>
+  <div id="toasts"></div>
 </section>
 
 <!-- =================== 대표 크롬북 =================== -->

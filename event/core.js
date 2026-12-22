@@ -7,18 +7,19 @@ const EV = {
   CLASSES: 7, SEATS: 4,
   GAME_MS: 10 * 60 * 1000,     // 게임당 10분 (신체 제외)
   REVEAL_MS: 5000,             // 정답 공개 화면
-  ONLINE_MS: 10000,            // 이 시간 안에 신호가 온 기기만 '접속 중'
-  POINTS: [7, 6, 5, 4, 3, 2, 1]
+  ONLINE_MS: 10000             // 이 시간 안에 신호가 온 기기만 '접속 중'
 };
 // 행사 진행 순서 (2교시 3개 → 3교시 2개 → 4교시 1개)
+// max: 게임 만점(환산 점수) · perQ: 선착순 게임에서 한 문제에 한 반이 받을 수 있는 최고 원점수
 const GAME_LIST = [
-  { id: 'flags', name: '만국기', area: '인지영역', type: 'sum' },
-  { id: 'spot', name: '달라진 그림 찾기', area: '관찰영역', type: 'race' },
-  { id: 'cube', name: '큐브 세기', area: '수리영역', type: 'race' },
-  { id: 'motion', name: '모션 게임 6종', area: '신체영역', type: 'sum', untimed: true },
-  { id: 'word', name: '히든 워드', area: '언어영역', type: 'race' },
-  { id: 'murdoku', name: '머토쿠', area: '추리영역', type: 'race' }
+  { id: 'flags', name: '만국기', short: '만국기', area: '인지영역', type: 'sum', max: 100 },
+  { id: 'spot', name: '달라진 그림 찾기', short: '그림', area: '관찰영역', type: 'race', max: 100, perQ: 1 },
+  { id: 'cube', name: '큐브 세기', short: '큐브', area: '수리영역', type: 'race', max: 100, perQ: 3 },
+  { id: 'motion', name: '모션 게임 6종', short: '신체', area: '신체영역', type: 'sum', untimed: true, max: 200 },
+  { id: 'word', name: '히든 워드', short: '워드', area: '언어영역', type: 'race', max: 100, perQ: 7 },
+  { id: 'murdoku', name: '머토쿠', short: '머토쿠', area: '추리영역', type: 'race', max: 100, perQ: 3, blind: true }
 ];
+const MEDAL = ['🥇', '🥈', '🥉'];
 const GAME = id => GAME_LIST.find(g => g.id === id);
 const PLUGINS = {};                       // 게임별 코드가 여기에 자기를 등록한다
 
@@ -35,30 +36,46 @@ const repId = (c, n) => c + '-' + n;
 const fmtTime = ms => { ms = Math.max(0, ms); const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const who = r => r ? `${r.cls}반 ${r.sid || ''} ${r.name || ''}`.replace(/\s+/g, ' ').trim() : '';
 
-// 순위 → 7~1점 (동점은 공동 등수, 다음 등수는 건너뜀)
-function rankPoints(values) {                // values: {cls: number|null}
+const CLS = () => Array.from({ length: EV.CLASSES }, (_, i) => i + 1);
+// 등수 (동점은 공동 등수, 다음 등수는 건너뜀)
+function ranksOf(values) {
   const out = {};
-  for (let c = 1; c <= EV.CLASSES; c++) {
-    const v = values[c];
-    if (v == null) { out[c] = { rank: null, pts: 0 }; continue; }
-    let better = 0; for (let d = 1; d <= EV.CLASSES; d++) if (values[d] != null && values[d] > v) better++;
-    out[c] = { rank: better + 1, pts: EV.POINTS[better] };
+  for (const c of CLS()) { let better = 0; for (const d of CLS()) if (values[d] > values[c]) better++; out[c] = better + 1; }
+  return out;
+}
+// 게임 하나의 환산 점수 (게임 만점 기준, 정수)
+//  선착순: 받은 원점수 ÷ (진행한 문제 수 × 문제당 최고점) × 만점
+//  만국기: 1등 반 = 만점, 나머지는 비율대로
+//  신체: 6종 각각 1등 반 = 1로 놓고 평균 × 만점(200)
+function gameScore(S, g) {
+  const raw = (S.raw || {})[g.id] || {}, out = {};
+  if (g.type === 'race') {
+    const qn = (S.qn || {})[g.id] || 0;
+    for (const c of CLS()) out[c] = qn ? Math.round((raw[c] || 0) / (qn * g.perQ) * g.max) : 0;
+  } else if (g.id === 'motion') {
+    const M = S.motion || {}, keys = new Set(), acc = {};
+    for (const c of CLS()) { acc[c] = 0; Object.keys(M[c] || {}).forEach(k => keys.add(k)); }
+    keys.forEach(k => { const top = Math.max(0, ...CLS().map(c => (M[c] || {})[k] || 0)); if (top > 0) for (const c of CLS()) acc[c] += ((M[c] || {})[k] || 0) / top; });
+    for (const c of CLS()) out[c] = keys.size ? Math.round(acc[c] / keys.size * g.max) : 0;
+  } else {
+    const top = Math.max(0, ...CLS().map(c => raw[c] || 0));
+    for (const c of CLS()) out[c] = top ? Math.round((raw[c] || 0) / top * g.max) : 0;
   }
   return out;
 }
-// 종합: 끝난 게임들의 순위 점수 합 − 감점
-function standings(S) {
+// 종합: 끝난 게임들의 환산 점수 합 − 감점 (skip: 이 게임은 빼고 계산 → 직전 순위)
+function standings(S, skip) {
   const tot = {}, per = {};
-  for (let c = 1; c <= EV.CLASSES; c++) tot[c] = 0;
+  for (const c of CLS()) tot[c] = 0;
   for (const g of GAME_LIST) {
-    if (!S.done || !S.done[g.id]) continue;
-    const vals = {}; for (let c = 1; c <= EV.CLASSES; c++) vals[c] = +((S.raw[g.id] || {})[c] || 0);   // 끝난 게임은 못 맞힌 반도 0점으로 순위에 넣는다
-    per[g.id] = rankPoints(vals);
-    for (let c = 1; c <= EV.CLASSES; c++) tot[c] += per[g.id][c].pts;
+    if (!S.done || !S.done[g.id] || g.id === skip) continue;
+    per[g.id] = gameScore(S, g);
+    for (const c of CLS()) tot[c] += per[g.id][c];
   }
-  for (let c = 1; c <= EV.CLASSES; c++) tot[c] -= +(S.ded && S.ded[c] || 0);
-  return { tot, per, rank: rankPoints(tot) };
+  for (const c of CLS()) tot[c] -= +(S.ded && S.ded[c] || 0);
+  return { tot, per, rank: ranksOf(tot) };
 }
+const blindNow = S => { const g = GAME(S.game); return !!(g && g.blind && ['ready', 'play', 'over'].includes(S.phase)); };
 
 // =====================================================================
 //  연결: Firebase 주소가 있으면 Firebase(REST), 없으면 같은 컴퓨터의 탭끼리(시험용)
@@ -134,12 +151,16 @@ function runHost() {
   try { S = JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { S = null; }   // 진행자 화면을 새로고침해도 점수 유지
   if (!S || S.ver !== 1) S = { ver: 1, v: 0, phase: 'lobby', game: null, run: 0, raw: {}, done: {}, ded: {}, reps: {}, boards: {}, race: null, feed: [] };
   S.paused = S.paused || false;
+  S.qn = S.qn || {}; S.mvp = S.mvp || {}; S.doneOrder = S.doneOrder || []; S.rankStep = S.rankStep || 0;
+  if (S.sound == null) S.sound = true;
   const online = id => now() - (lastSeen[id] || 0) < EV.ONLINE_MS;
   const repsOnline = () => Object.keys(S.reps).filter(id => online(id) && S.reps[id].run === S.run);
   const ctx = {                                         // 게임 코드가 쓰는 도구
     S, now, repsOnline,
     publish: () => publish(),
     award(cls, pts) { const g = S.game; S.raw[g] = S.raw[g] || {}; S.raw[g][cls] = (S.raw[g][cls] || 0) + pts; },
+    mvp(r) { const g = S.game, k = r.cls + '-' + r.sid + '-' + r.name; S.mvp[g] = S.mvp[g] || {}; const m = S.mvp[g][k] = S.mvp[g][k] || { cls: r.cls, sid: r.sid, name: r.name, n: 0 }; m.n++; },
+    question() { S.qn[S.game] = (S.qn[S.game] || 0) + 1; },
     feed(text) { S.feed.unshift({ t: now(), text }); S.feed = S.feed.slice(0, 30); }
   };
   function publish() {
@@ -153,8 +174,9 @@ function runHost() {
   // ---- 경기 흐름 ----
   function selectGame(id) {
     S.game = id; S.run++; S.phase = 'ready'; S.paused = false; S.race = null; S.gameEnd = 0; S.feed = [];
-    S.raw[id] = {};                                      // 다시 하면 그 게임 점수는 새로
-    delete S.done[id];
+    S.raw[id] = {}; S.qn[id] = 0; S.mvp[id] = {};        // 다시 하면 그 게임 점수는 새로
+    if (id === 'motion') S.motion = {};
+    delete S.done[id]; S.doneOrder = S.doneOrder.filter(x => x !== id);
     for (const rid in S.reps) if (S.reps[rid].run !== S.run) { S.reps[rid].used = 0; S.reps[rid].lock = 0; }
     publish();
   }
@@ -169,7 +191,7 @@ function runHost() {
     if (S.phase !== 'play') return;
     const P = PLUGINS[S.game];
     if (P && P.host && P.host.end) P.host.end(ctx);
-    S.phase = 'over'; S.done[S.game] = true; S.paused = false; publish();
+    S.phase = 'over'; S.done[S.game] = true; S.doneOrder.push(S.game); S.paused = false; publish();
   }
   function pause() {
     if (S.phase !== 'play') return;
@@ -228,13 +250,18 @@ function runHost() {
   $('hEnd').onclick = () => { if (confirm('이 게임을 지금 끝낼까요?')) endGame(); };
   $('hSkip').onclick = () => { const P = PLUGINS[S.game]; if (S.phase === 'play' && P && P.host && P.host.skip) { P.host.skip(ctx); publish(); } };
   $('hLobby').onclick = () => { S.phase = 'lobby'; publish(); };
-  $('hRankMid').onclick = () => { S.phase = 'rank'; S.rankKind = 'mid'; publish(); };
-  $('hRankFinal').onclick = () => { S.phase = 'rank'; S.rankKind = 'final'; publish(); };
+  $('hRankMid').onclick = () => { S.phase = 'rank'; S.rankKind = 'mid'; S.rankStep = 0; publish(); };
+  $('hRankFinal').onclick = () => { S.phase = 'rank'; S.rankKind = 'final'; S.rankStep = 0; publish(); };
+  $('hRankNext').onclick = () => { if (S.phase === 'rank' && S.rankStep < EV.CLASSES) { S.rankStep++; publish(); } };
+  $('hRankAll').onclick = () => { if (S.phase === 'rank') { S.rankStep = EV.CLASSES; publish(); } };
+  $('hSound').checked = S.sound; $('hSound').onchange = () => { S.sound = $('hSound').checked; publish(); };
   $('hReset').onclick = () => { if (confirm('모든 점수와 기록을 지울까요? (행사 전 리허설 뒤에만)')) { localStorage.removeItem(SAVE); location.reload(); } };
 
   function renderHost() {
     const g = GAME(S.game), st = standings(S);
-    $('hPhase').textContent = { lobby: '대기 화면', ready: '게임 안내 · 대표 입장 중', play: S.paused ? '일시정지' : '게임 중', over: '게임 끝 · 결과', rank: S.rankKind === 'final' ? '최종 순위 발표 중' : '중간 순위 발표 중' }[S.phase];
+    $('hPhase').textContent = { lobby: '대기 화면', ready: '게임 안내 · 대표 입장 중', play: S.paused ? '일시정지' : '게임 중', over: '게임 끝 · 점수 확정 화면', rank: (S.rankKind === 'final' ? '최종' : '중간') + ` 순위 발표 중 (${S.rankStep}/${EV.CLASSES} 공개)` }[S.phase];
+    $('hRankNext').disabled = !(S.phase === 'rank' && S.rankStep < EV.CLASSES); $('hRankAll').disabled = $('hRankNext').disabled;
+    $('hRankNext').textContent = S.phase === 'rank' && S.rankStep < EV.CLASSES ? `다음 공개 ▶ (${EV.CLASSES - S.rankStep}등)` : '다음 공개 ▶';
     $('hGame').textContent = g ? g.area + ' · ' + g.name : '게임을 고르세요';
     $('hTimer').textContent = S.phase === 'play' && S.gameEnd ? fmtTime((S.paused ? S.gameEnd - S.pausedAt : S.gameEnd - now())) : (S.phase === 'play' ? '시간 제한 없음' : '');
     $('hStart').disabled = S.phase !== 'ready';
@@ -255,24 +282,25 @@ function runHost() {
       for (let n = 1; n <= EV.SEATS; n++) {
         const id = repId(c, n), r = S.reps[id], on = online(id), cur = r && r.run === S.run;
         let txt = on ? (cur ? (r.sid + ' ' + r.name) : '입장 대기') : '미접속', cl = on ? (cur ? 'on' : 'wait') : '';
-        if (on && cur && S.phase === 'play' && S.race) { if (r.lock > now()) { txt += ` · ${Math.ceil((r.lock - now()) / 1000)}초`; cl = 'lock'; } else if (P && P.maxTries && r.used >= P.maxTries(S)) { txt += ' · 기회 끝'; cl = 'done'; } }
+        if (on && cur && S.phase === 'play' && S.race) { if (r.ok) { txt += ' · 정답'; cl = 'on'; } else if (r.lock > now()) { txt += ` · ${Math.ceil((r.lock - now()) / 1000)}초`; cl = 'lock'; } else if (P && P.maxTries && r.used >= P.maxTries(S)) { txt += ' · 기회 끝'; cl = 'done'; } }
         grid.append(h('div', { class: 'gc ' + cl }, txt));
       }
     }
     // 점수
     const sc = $('hScore'); sc.innerHTML = '';
-    const head = h('tr', {}, h('th', {}, '반'), ...GAME_LIST.map(gg => h('th', {}, gg.name)), h('th', {}, '감점'), h('th', {}, '합계'), h('th', {}, '순위'));
+    const head = h('tr', {}, h('th', {}, '반'), ...GAME_LIST.map(gg => h('th', {}, gg.name, h('small', {}, ` /${gg.max}`))), h('th', {}, '감점'), h('th', {}, '합계'), h('th', {}, '순위'));
     sc.append(head);
     for (let c = 1; c <= EV.CLASSES; c++) {
       const row = h('tr', {}, h('td', {}, c + '반'));
       for (const gg of GAME_LIST) {
         const raw = (S.raw[gg.id] || {})[c];
-        const pr = st.per[gg.id] && st.per[gg.id][c];
-        row.append(h('td', { class: gg.id === S.game ? 'cur' : '' }, raw == null ? '-' : String(Math.round(raw * 10) / 10), pr ? h('small', {}, ` (${pr.rank}등 ${pr.pts}점)`) : ''));
+        const live = gg.id === S.game && S.phase === 'play' ? gameScore(S, gg)[c] : null;
+        const pr = st.per[gg.id] ? st.per[gg.id][c] : live;
+        row.append(h('td', { class: gg.id === S.game ? 'cur' : '' }, raw == null ? '-' : String(Math.round(raw * 10) / 10), pr != null ? h('small', {}, ` → ${pr}점`) : ''));
       }
       const inp = h('input', { type: 'number', min: '0', step: '1', value: String(S.ded[c] || 0), class: 'ded' });
       inp.onchange = () => { S.ded[c] = Math.max(0, +inp.value || 0); publish(); };
-      row.append(h('td', {}, inp), h('td', { class: 'tot' }, String(st.tot[c])), h('td', {}, st.rank[c].rank + '등'));
+      row.append(h('td', {}, inp), h('td', { class: 'tot' }, String(st.tot[c])), h('td', {}, st.rank[c] + '등'));
       sc.append(row);
     }
     $('hFeed').innerHTML = S.feed.map(f => `<div>${new Date(f.t).toLocaleTimeString('ko-KR', { hour12: false })}  ${esc(f.text)}</div>`).join('') || '<div class="mute">아직 없어요</div>';
@@ -287,36 +315,163 @@ let S = null, offset = 0;
 const hostNow = () => Date.now() - offset;
 function onState(f) { T.onState(s => { if (S && s.v < S.v && s.hostNow <= S.hostNow) return; offset = Date.now() - s.hostNow; S = s; f(); }); }
 
-function rankScreen(el) {
-  const st = standings(S), order = Array.from({ length: EV.CLASSES }, (_, i) => i + 1).sort((a, b) => st.tot[b] - st.tot[a] || a - b);
+// ---------- 효과음 (전자칠판, 소리 파일 없이 직접 합성) ----------
+const SFX = (() => {
+  let ac = null, master = null;
+  const ensure = () => { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); master = ac.createGain(); master.gain.value = .55; master.connect(ac.destination); } return ac; };
+  const on = () => !!(ac && ac.state === 'running' && (!S || S.sound !== false));
+  function tone(f, t0, dur, type = 'triangle', vol = .5, f2) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .01); g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + .05);
+  }
+  function noise(t0, dur, vol = .3, hp = 800) {
+    const n = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = b; f.type = 'highpass'; f.frequency.value = hp; g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(master); src.start(t0);
+  }
+  const at = () => ac.currentTime + .02;
+  return {
+    unlock() { const a = ensure(); if (a && a.state !== 'running') a.resume(); return a; },
+    running: () => !!(ac && ac.state === 'running'),
+    win(place) { if (!on()) return; const t = at(), base = [1046.5, 880, 784][place - 1] || 784;   // 1등일수록 높은 음
+      [1, 1.26, 1.5, 2].forEach((m, i) => tone(base * m / 2, t + i * .07, .35, 'triangle', .45)); if (place === 1) tone(base * 2, t + .3, .6, 'sine', .3); },
+    extra() { if (!on()) return; const t = at(); tone(1318, t, .15, 'sine', .25); tone(1760, t + .08, .2, 'sine', .2); },
+    none() { if (!on()) return; const t = at(); tone(220, t, .35, 'sawtooth', .18, 160); tone(165, t + .3, .45, 'sawtooth', .18, 110); },
+    tick() { if (!on()) return; tone(1500, at(), .05, 'square', .08); },
+    whoosh() { if (!on()) return; const t = at(); noise(t, .5, .25, 1500); tone(300, t, .5, 'sine', .25, 900); },
+    hit() { if (!on()) return; const t = at(); tone(110, t, .5, 'sine', .7, 50); noise(t, .25, .35, 2000); },
+    roll(sec = 1.5) { if (!on()) return; const t = at(); for (let x = 0; x < sec; x += .045) noise(t + x, .05, .08 + .2 * x / sec, 1200); setTimeout(() => this.hit(), sec * 1000); },
+    fanfare() { if (!on()) return; const t = at(); [[523, 0], [659, .12], [784, .24], [1046, .4]].forEach(([f, d]) => { tone(f, t + d, .5, 'triangle', .4); tone(f / 2, t + d, .5, 'sawtooth', .08); }); tone(1046, t + .7, 1.2, 'triangle', .4); tone(1318, t + .7, 1.2, 'sine', .25); }
+  };
+})();
+function confetti(n = 120) {
+  const box = h('div', { class: 'confetti' }); const cols = ['#f3d27f', '#fff3d0', '#c9a24a', '#ffffff', '#e8b04a'];
+  for (let i = 0; i < n; i++) box.append(h('i', { style: `left:${Math.random() * 100}vw;background:${cols[i % cols.length]};animation-duration:${2.5 + Math.random() * 2.5}s;animation-delay:${Math.random() * 1.2}s` }));
+  document.body.append(box); setTimeout(() => box.remove(), 6500);
+}
+const order7 = vals => CLS().sort((a, b) => vals[b] - vals[a] || a - b);
+function mvpOf(S, gid) {                                 // 게임별 개인 MVP (가장 많이 맞힌 학생, 동점이면 모두)
+  const L = Object.values((S.mvp || {})[gid] || {}); if (!L.length) return [];
+  const top = Math.max(...L.map(m => m.n)); return L.filter(m => m.n === top);
+}
+function mvpLine(S, gids) {
+  const box = h('div', { class: 'mvpLine' });
+  for (const gid of gids) { const g = GAME(gid), M = mvpOf(S, gid); if (!g || g.type !== 'race' || !M.length) continue;
+    const names = M.slice(0, 3).map(m => `${m.cls}반 ${m.name}`).join(', ') + (M.length > 3 ? ` 외 ${M.length - 3}명` : '');
+    box.append(h('span', {}, `🏅 ${g.short} MVP · `, h('b', {}, names), ` ${M[0].n}문제`)); }
+  return box.childNodes.length ? box : null;
+}
+
+// 순위 발표: 진행자가 [다음 공개]를 누를 때마다 7등부터 한 반씩
+function rankScreen(el, st0) {
+  const st = standings(S), order = order7(st.tot), step = S.rankStep || 0;
   const doneN = GAME_LIST.filter(g => S.done[g.id]).length;
+  const prevStep = st0.step ?? -1; st0.step = step;
   el.innerHTML = ''; el.classList.add('rankStage');
   el.append(h('div', { class: 'crown' }, '♛'), h('div', { class: 'rankTitle' }, S.rankKind === 'final' ? '최종 순위' : '중간 순위', h('small', {}, `DSY : THE GAME · ${doneN}개 게임 결과`)));
   const list = h('div', { class: 'rankList' });
-  order.forEach((c, i) => list.append(h('div', { class: 'rankRow r' + st.rank[c].rank, style: `animation-delay:${(EV.CLASSES - i) * 0.35}s` },
-    h('span', { class: 'rk' }, st.rank[c].rank + '등'), h('span', { class: 'cl' }, c + '반'), h('span', { class: 'pt' }, st.tot[c] + '점'))));
+  order.forEach((c, i) => {
+    const shown = i >= EV.CLASSES - step, fresh = shown && (prevStep < 0 || i < EV.CLASSES - prevStep);
+    if (!shown) { list.append(h('div', { class: 'rankRow hid' }, h('span', { class: 'rk' }, '?'), h('span', { class: 'cl' }, '???'), h('span', {}), h('span', { class: 'pt' }, ''))); return; }
+    const parts = GAME_LIST.filter(g => st.per[g.id]).map(g => `${g.short} ${st.per[g.id][c]}`).join(' · ');
+    const cl = 'rankRow r' + st.rank[c] + (fresh ? (i <= 2 && prevStep >= 0 ? ' drum' : '') : ' stay');
+    list.append(h('div', { class: cl }, h('span', { class: 'rk' }, st.rank[c] + '등'), h('span', { class: 'cl' }, c + '반'), h('span', { class: 'gp' }, parts), h('span', { class: 'pt' }, st.tot[c] + '점')));
+  });
   el.append(list);
+  if (step >= EV.CLASSES) { const ml = mvpLine(S, GAME_LIST.map(g => g.id).filter(id => S.done[id])); if (ml) el.append(ml); }
+  if (prevStep >= 0 && step > prevStep) {                // 새로 공개된 반: 3·2·1등은 드럼롤 뒤에
+    const pos = EV.CLASSES - step;
+    if (pos <= 2) { SFX.roll(1.5); if (pos === 0) setTimeout(() => { SFX.fanfare(); confetti(); }, 1600); } else SFX.hit();
+  }
 }
-function scoreStrip(el, myCls) {                      // 지금 게임의 반별 점수
-  const g = GAME(S.game); el.innerHTML = '';
-  if (!g) return;
-  const raw = S.raw[g.id] || {};
-  el.append(h('h3', {}, g.name + ' 점수'));
-  const wrap = h('div', { class: 'strip' });
-  for (let c = 1; c <= EV.CLASSES; c++) wrap.append(h('div', { class: c === myCls ? 'me' : '' }, c + '반', h('b', {}, raw[c] == null ? '0' : String(Math.round(raw[c] * 10) / 10))));
-  el.append(wrap);
+// 게임 끝: 원점수 → 환산 점수 확정, 종합 순위 변화(▲▼)
+function confirmScreen(el, cls) {
+  const g = GAME(S.game), cv = gameScore(S, g), raw = S.raw[g.id] || {}, blind = g.blind;
+  const now = standings(S), prev = standings(S, g.id), order = order7(cv), first = !Object.keys(prev.per).length;
+  el.innerHTML = '';
+  const box = h('div', { class: 'confirm' }, h('div', { class: 'ct' }, `${g.name} 점수 확정!`),
+    h('div', { class: 'cs' }, g.type === 'race' ? `${(S.qn || {})[g.id] || 0}문제 진행 · ${g.max}점 만점으로 환산` : `1등 반 = ${g.max}점, 나머지는 비율대로`));
+  const tab = h('div', { class: 'cfTab' }, ...['반', g.id === 'motion' ? '' : '원점수', '', '이번 게임', blind ? '' : '종합', blind ? '' : '순위'].map(t => h('div', { class: 'hd' }, t)));
+  order.forEach((c, i) => {
+    const d = `animation-delay:${.3 + i * .25}s`, dr = prev.rank[c] - now.rank[c];
+    const mv = dr > 0 ? h('div', { class: 'mv up', style: d }, '▲' + dr) : dr < 0 ? h('div', { class: 'mv down', style: d }, '▼' + -dr) : h('div', { class: 'mv same', style: d }, '–');
+    tab.append(h('div', { class: 'row' + (c === cls ? ' me' : '') },
+      h('div', { style: d }, c + '반'), h('div', { class: 'raw', style: d }, g.id === 'motion' ? '' : String(Math.round((raw[c] || 0) * 10) / 10)), h('div', { class: 'ar', style: d }, g.id === 'motion' ? '' : '→'),
+      h('div', { class: 'cv', style: d, 'data-n': cv[c] }, '0'),
+      blind ? h('div', {}) : h('div', { class: 'tt', style: d }, String(now.tot[c]), h('small', {}, ' 점')),
+      blind ? h('div', {}) : h('div', { style: d, class: 'mv ' + (first ? 'same' : dr > 0 ? 'up' : dr < 0 ? 'down' : 'same') }, now.rank[c] + '등' + (first ? '' : ' ' + mv.textContent))));
+  });
+  box.append(tab);
+  if (blind) box.append(h('div', { class: 'cs', style: 'margin-top:2vh;color:var(--gold)' }, '🔒 종합 순위는 최종 발표 때 공개해요!'));
+  const ml = mvpLine(S, [g.id]); if (ml) box.append(ml);
+  el.append(box);
+  // 숫자가 올라가는 연출
+  el.querySelectorAll('.cv').forEach((e, i) => { const n = +e.dataset.n, t0 = performance.now() + 300 + i * 250;
+    const f = t => { if (!e.isConnected) return; const p = Math.min(1, Math.max(0, (t - t0) / 700)); e.textContent = Math.round(n * p); if (p < 1) requestAnimationFrame(f); else if (i === 0) SFX.tick(); }; requestAnimationFrame(f); });
+  setTimeout(() => SFX.whoosh(), 300); setTimeout(() => SFX.fanfare(), 300 + EV.CLASSES * 250 + 700);
 }
-function solvedOverlay(myCls, myId) {                  // 1등 알림 / 정답 공개
+// 이번 게임 실시간 막대 (원점수)
+function liveBars(el, myCls, mem) {
+  const g = GAME(S.game); if (!g) { el.innerHTML = ''; return; }
+  const raw = S.raw[g.id] || {}, vals = {}; for (const c of CLS()) vals[c] = Math.round((raw[c] || 0) * 10) / 10;
+  const top = Math.max(1, ...Object.values(vals)), order = order7(vals);
+  if (mem.g !== g.id + S.run) { el.innerHTML = ''; mem.g = g.id + S.run; mem.rows = {}; mem.v = {};
+    el.append(h('h3', {}, '이번 게임 점수'), mem.box = h('div', { class: 'bars' }), mem.info = h('div', { class: 'qinfo' }));
+    for (const c of CLS()) { const r = h('div', { class: 'bar' + (c === myCls ? ' me' : '') }, h('span', {}, c + '반'), h('div', { class: 'tr' }, h('div', { class: 'fl', style: 'width:0' })), h('b', {}, '0')); mem.rows[c] = r; mem.box.append(r); mem.v[c] = 0; } }
+  if (!el.contains(mem.box)) { el.innerHTML = ''; el.append(h('h3', {}, '이번 게임 점수'), mem.box, mem.info); }
+  while (el.lastChild && el.lastChild !== mem.info) el.lastChild.remove();       // 지난번에 붙은 '우리 반 대표' 등 정리
+  order.forEach((c, i) => { const r = mem.rows[c];
+    r.style.order = i; r.classList.toggle('lead', i === 0 && vals[c] > 0);
+    r.querySelector('.fl').style.width = (vals[c] / top * 100) + '%'; r.querySelector('b').textContent = vals[c];
+    if (vals[c] > mem.v[c]) { const p = h('div', { class: 'plus' }, '+' + Math.round((vals[c] - mem.v[c]) * 10) / 10); r.append(p); setTimeout(() => p.remove(), 1700); }
+    mem.v[c] = vals[c]; });
+  mem.box.style.display = 'flex'; mem.box.style.flexDirection = 'column';
+  mem.info.textContent = g.type === 'race' ? (g.perQ === 3 ? '문제마다 🥇+3 · 🥈+2 · 🥉+1' : g.id === 'word' ? '1등만 점수 · 힌트가 적을수록 높은 점수 (7→1)' : '문제마다 1등만 +1') + ` · 게임이 끝나면 ${g.max}점 만점으로 환산돼요` : '게임이 끝나면 1등 반 기준으로 환산돼요';
+}
+// 아래 종합 띠
+function totalFoot(el, myCls) {
+  if (!S || S.phase === 'lobby' || S.phase === 'rank') { el.innerHTML = ''; return; }
+  if (blindNow(S)) { el.innerHTML = '<span class="lab">종합</span><span class="lock">🔒 마지막 게임! 종합 순위는 최종 발표 때 공개돼요</span>'; return; }
+  const st = standings(S); if (!Object.keys(st.per).length) { el.innerHTML = '<span class="lab">종합</span><span class="lock" style="color:var(--mute)">첫 게임이 끝나면 종합 순위가 나와요</span>'; return; }
+  el.innerHTML = ''; el.append(h('span', { class: 'lab' }, '종합'));
+  order7(st.tot).forEach(c => el.append(h('span', { class: 'chip' + (st.rank[c] === 1 ? ' first' : '') + (c === myCls ? ' me' : '') }, h('i', {}, (st.rank[c] === 1 ? '♛ ' : '') + st.rank[c] + '등'), c + '반', h('b', {}, st.tot[c]))));
+}
+// 맞히는 순간 알림 + 효과음
+function raceToasts(mem) {
+  const R = S.race; if (!(S.phase === 'play' && R && R.wins)) return;
+  const key = S.run + ':' + R.idx;
+  if (mem.key !== key) { mem.key = key; mem.n = R.wins.length; mem.x = R.extra.length; mem.rv = !!R.revealUntil; return; }
+  const box = $('toasts');
+  while (mem.n < R.wins.length) { const w = R.wins[mem.n++], multi = (R.places || 1) > 1;
+    if (!(R.partial && w.place === 1)) { box.append(Object.assign(h('div', { class: 'toast' }, `${multi ? MEDAL[w.place - 1] : '🎉'} ${w.cls}반 ${w.sid} ${w.name}`, h('span', {}, '+' + w.pts)), {})); }
+    SFX.win(w.place); }
+  while (mem.x < R.extra.length) { const x = R.extra[mem.x++]; box.append(h('div', { class: 'toast extra' }, `✔ ${x.cls}반 ${x.name} 정답! (우리 반 이미 점수)`)); SFX.extra(); }
+  if (!mem.rv && R.revealUntil && !R.wins.length) SFX.none();
+  mem.rv = !!R.revealUntil;
+  if (R.revealUntil) { box.innerHTML = ''; return; }        // 정답 공개 카드가 뜨면 알림은 치운다
+  [...box.children].forEach(t => { if (!t.dataset.t) { t.dataset.t = 1; setTimeout(() => t.remove(), 4200); } });
+  while (box.children.length > 5) box.firstChild.remove();
+}
+function solvedOverlay(myCls, myId) {                  // 정답 공개
   const ov = $('reveal'), R = S.race;
   if (!(S.phase === 'play' && R && R.revealUntil)) { ov.classList.add('hide'); return; }
   ov.classList.remove('hide');
-  const r = R.solved;
+  const W = R.wins || (R.solved ? [R.solved] : []), multi = (R.places || 1) > 1, r = W[0];
   $('rvStamp').textContent = r ? '정답!' : '공개'; $('rvStamp').className = 'stamp' + (r ? '' : ' none');
   $('rvAns').textContent = R.answer || '';
   const P = PLUGINS[S.game];
   ov.classList.toggle('banner', !!(P && P.banner));           // 위쪽 띠로: 정답 그림·배치가 가려지지 않게
-  $('rvBy').innerHTML = r ? (R.partial ? `아무도 다 찾지 못했어요 · <b>${esc(who(r))}</b> ${R.partial}개로 1등! <span>(+${R.pts}점)</span>` : `🎉 <b>${esc(who(r))}</b> 1등! <span>(+${R.pts}점)</span>`) : '아무도 맞히지 못했어요';
-  $('rvMe').textContent = myId && r && r.id === myId ? '내가 맞혔어요!' : (myCls && r && r.cls === myCls ? '우리 반이 맞혔어요!' : '');
+  if (!r) $('rvBy').innerHTML = '아무도 맞히지 못했어요';
+  else if (R.partial) $('rvBy').innerHTML = `아무도 다 찾지 못했어요 · <b>${esc(who(r))}</b> ${R.partial}개로 1등! <span>(+${r.pts}점)</span>`;
+  else if (!multi) $('rvBy').innerHTML = `🎉 <b>${esc(who(r))}</b> 1등! <span>(+${r.pts}점)</span>`;
+  else $('rvBy').innerHTML = `<div class="wins">${W.map(w => `<div>${MEDAL[w.place - 1]} <b>${esc(who(w))}</b> <span>+${w.pts}</span></div>`).join('')}</div>` +
+    (R.extra && R.extra.length ? `<div class="extra">✔ 정답자 · ${R.extra.map(x => esc(x.cls + '반 ' + x.name)).join(' · ')}</div>` : '');
+  const mine = myId && [...W, ...(R.extra || [])].some(w => w.id === myId), clsWin = myCls && W.find(w => w.cls === myCls);
+  $('rvMe').textContent = mine ? '내가 맞혔어요!' : (clsWin ? (multi ? `우리 반 ${clsWin.place}등!` : '우리 반이 맞혔어요!') : '');
 }
 
 // =====================================================================
@@ -330,26 +485,38 @@ function runBoard(cls) {
   const id = 'board-' + cls;
   T.send({ k: 'hello', id }); T.heartbeat(id); setInterval(() => T.heartbeat(id), 4000);
   let mounted = '';
+  const rankMem = {}, barMem = {}, toastMem = {};
+  const sb = $('bSnd');
+  const sndUI = () => { const on = SFX.running(); sb.classList.toggle('on', on); sb.textContent = on ? '🔊 효과음' : '🔇 소리 켜기'; };
+  sb.onclick = () => { SFX.unlock(); setTimeout(() => { sndUI(); SFX.extra(); }, 150); };
+  addEventListener('pointerdown', () => { if (!SFX.running()) { SFX.unlock(); setTimeout(sndUI, 150); } }, { once: true });
+  setInterval(sndUI, 2000);
   function draw() {
     if (!S) return;
     const g = GAME(S.game), P = PLUGINS[S.game];
     $('bGame').textContent = g ? g.area + ' · ' + g.name : 'DSY : THE GAME';
     $('bTimer').textContent = S.phase === 'play' && S.gameEnd ? (S.paused ? '일시정지' : fmtTime(S.gameEnd - hostNow())) : '';
     const main = $('bMain'), side = $('bSide');
-    const key = S.phase + ':' + S.game + ':' + S.run + (S.phase === 'rank' ? ':' + S.rankKind + ':' + S.v : '');
-    if (S.phase !== 'rank') main.classList.remove('rankStage');
-    if (S.phase === 'rank') { if (mounted !== key.split(':').slice(0, 4).join(':')) { rankScreen(main); mounted = key.split(':').slice(0, 4).join(':'); } side.innerHTML = ''; solvedOverlay(); return; }
-    if (S.phase === 'lobby' || !g) { if (mounted !== 'lobby') { main.innerHTML = '<div class="lobby hero"><img src="../assets/title.jpg" alt="DSY : THE GAME"><div class="heroSub">최강반을 가려라 · 곧 다음 게임이 시작돼요</div></div>'; mounted = 'lobby'; } side.innerHTML = ''; solvedOverlay(); return; }
+    const key = S.phase + ':' + S.game + ':' + S.run;
+    if (S.phase !== 'rank') { main.classList.remove('rankStage'); rankMem.step = undefined; rankMem.k = ''; }
+    totalFoot($('bFoot'), cls);
+    $('board').classList.toggle('wide', S.game === 'motion' && S.phase === 'play');
+    if (S.phase === 'rank') {
+      const rk = S.rankKind + ':' + (S.rankStep || 0) + ':' + JSON.stringify(standings(S).tot);
+      if (rankMem.k !== rk) { if (!rankMem.k || rankMem.k.split(':')[0] !== S.rankKind) rankMem.step = undefined; rankScreen(main, rankMem); rankMem.k = rk; }
+      mounted = 'rank'; side.innerHTML = ''; solvedOverlay(); return;
+    }
+    if (S.phase === 'lobby' || !g) { if (mounted !== 'lobby') { main.innerHTML = '<div class="lobby hero"><img src="../assets/title.jpg" alt="DSY : THE GAME"><div class="heroSub">최강반을 가려라 · 곧 다음 게임이 시작돼요</div></div>'; mounted = 'lobby'; } side.innerHTML = ''; barMem.g = null; solvedOverlay(); return; }
     if (S.phase === 'ready') {
       if (mounted !== key) { main.innerHTML = ''; main.append(h('div', { class: 'lobby' }, h('div', { class: 'sub' }, g.area), h('div', { class: 'logo' }, g.name), h('p', {}, P && P.noLogin ? '전자칠판 카메라 앞에서 대표가 한 명씩(2인 게임은 두 명) 나와서 진행해요' : '대표는 크롬북에 학번과 이름을 입력하고 기다려 주세요'), h('p', { class: 'warn' }, '대표가 아닌 학생이 답을 소리 내어 말하면 감점이에요!'))); mounted = key; }
     } else if (S.phase === 'over') {
-      if (mounted !== key) { main.innerHTML = ''; main.append(h('div', { class: 'lobby' }, h('div', { class: 'sub' }, g.name), h('div', { class: 'logo' }, '게임 끝!'), h('p', {}, '진행자가 결과를 발표할 거예요'))); mounted = key; }
+      if (mounted !== key) { confirmScreen(main, cls); mounted = key; }
     } else if (P && P.board) {
       if (mounted !== key) { main.innerHTML = ''; P.board.mount(main, cls); mounted = key; }
       P.board.update(main, cls);
     }
-    $('board').classList.toggle('wide', S.game === 'motion' && S.phase === 'play');
-    scoreStrip(side, cls);
+    if (S.phase === 'over') { side.innerHTML = ''; barMem.g = null; } else liveBars(side, cls, barMem);
+    raceToasts(toastMem);
     if (S.phase === 'ready') {
       const seats = h('div', { class: 'seats' }, h('h3', {}, '우리 반 대표'));
       for (let n = 1; n <= EV.SEATS; n++) { const r = S.reps[repId(cls, n)]; seats.append(h('div', {}, `${n}번 자리 · `, r && r.run === S.run ? h('b', {}, r.sid + ' ' + r.name) : h('span', { class: 'mute' }, '입장 전'))); }
@@ -399,6 +566,15 @@ function runRep(cls, seat) {
       P.rep.update(main, id, cls);
     }
     solvedOverlay(cls, id);
+    // 맞힌 뒤 다른 반을 기다리는 동안
+    let ok = $('repOk'); const R = S.race;
+    const show = S.phase === 'play' && R && R.wins && me && me.ok && !R.revealUntil;
+    if (!show) { if (ok) ok.remove(); }
+    else {
+      if (!ok) { ok = h('div', { id: 'repOk' }); document.body.append(ok); }
+      const w = R.wins.find(x => x.id === id), x = R.extra.find(e => e.id === id), cw = R.wins.find(e => e.cls === cls), multi = (R.places || 1) > 1;
+      ok.textContent = w ? `정답! ${multi ? MEDAL[w.place - 1] + ' ' : ''}우리 반 +${w.pts}점` : x && cw ? `정답! 우리 반은 이미 ${cw.place}등으로 점수를 받았어요 👍` : '정답!';
+    }
   }
   onState(draw); setInterval(draw, 250);
 }
@@ -408,8 +584,11 @@ function runRep(cls, seat) {
 //  게임 코드는 cfg로 문제 수, 단계, 기회, 대기 시간, 판정, 점수를 알려준다.
 // =====================================================================
 function raceHost(cfg) {
-  // cfg: { count(S), steps(idx) → [{ms, accept, reset}], tries, lockMs, judge(idx, val), points(R), answer(idx) }
-  const R0 = () => ({ idx: -1, step: 0, stepEnd: 0, solved: null, revealUntil: 0, answer: '', pts: 0 });
+  // cfg: { count(S), steps(idx) → [{ms, accept, reset}], tries, lockMs, judge(idx, val), points(R), answer(idx),
+  //        places(1등만=1, 큐브·머토쿠=3), placePts([3,2,1]), score/fallback(가장 많이 맞힌 대표), revealMs }
+  const PLACES = cfg.places || 1;
+  const ptsFor = (R, i) => PLACES > 1 ? cfg.placePts[i] : cfg.points(R);
+  const R0 = () => ({ idx: -1, step: 0, stepEnd: 0, solved: null, wins: [], extra: [], places: PLACES, revealUntil: 0, answer: '', pts: 0 });
   function enterStep(ctx) {
     const { S } = ctx, R = S.race, st = cfg.steps(R.idx)[R.step];
     R.stepEnd = ctx.now() + st.ms;
@@ -418,22 +597,29 @@ function raceHost(cfg) {
   function openQ(ctx, i) {
     const { S } = ctx;
     if (i >= cfg.count(S) || (S.gameEnd && ctx.now() >= S.gameEnd)) { S.race.idx = i; S.race.over = true; return; }
-    Object.assign(S.race, { idx: i, step: 0, solved: null, revealUntil: 0, answer: '', pts: 0 });
-    for (const id in S.reps) { S.reps[id].used = 0; S.reps[id].lock = 0; S.reps[id].best = 0; S.reps[id].bestAt = 0; }
+    Object.assign(S.race, { idx: i, step: 0, solved: null, wins: [], extra: [], partial: 0, revealUntil: 0, answer: '', pts: 0 });
+    for (const id in S.reps) Object.assign(S.reps[id], { used: 0, lock: 0, best: 0, bestAt: 0, ok: false });
     enterStep(ctx);
   }
-  function reveal(ctx, rep, partial) {
+  const tag = r => ({ id: r.id, cls: r.cls, sid: r.sid, name: r.name });
+  function win(ctx, r, partial) {                         // 한 반이 등수 안에 들었을 때
+    const R = ctx.S.race, i = R.wins.length, w = { ...tag(r), pts: ptsFor(R, i), place: i + 1 };
+    R.wins.push(w); ctx.award(w.cls, w.pts); ctx.mvp(w);
+    ctx.feed(`${R.idx + 1}번 · ${PLACES > 1 ? MEDAL[i] + ' ' : ''}${who(w)} ${partial ? partial + '개로 1등' : '정답'} (+${w.pts})`);
+  }
+  function finish(ctx) {                                  // 문제 끝 → 정답 공개
     const { S } = ctx, R = S.race;
-    R.partial = partial || 0;
-    R.solved = rep ? { id: rep.id, cls: rep.cls, sid: rep.sid, name: rep.name } : null;
-    R.pts = rep ? cfg.points(R) : 0;
-    if (rep) { ctx.award(rep.cls, R.pts); ctx.feed(`${R.idx + 1}번 문제 · ${who(rep)} ${partial ? partial + '개로 1등' : '정답'} (+${R.pts})`); }
-    else ctx.feed(`${R.idx + 1}번 문제 · 아무도 못 맞힘`);
+    R.solved = R.wins[0] || null; R.pts = R.solved ? R.solved.pts : 0;
+    if (!R.wins.length) ctx.feed(`${R.idx + 1}번 · 아무도 못 맞힘`);
     R.answer = cfg.answer(R.idx);
     R.revealUntil = ctx.now() + (cfg.revealMs || EV.REVEAL_MS);
+    ctx.question();                                       // 진행한 문제 수 (환산 점수의 분모)
   }
   return {
     start(ctx) { ctx.S.race = R0(); openQ(ctx, 0); },
+    end(ctx) {                                            // 시간이 끝나 중간에 멈춘 문제: 이미 점수를 받은 반이 있으면 문제 수에 넣는다
+      const R = ctx.S.race; if (R && !R.over && !R.revealUntil && R.wins.length) ctx.question();
+    },
     tick(ctx) {
       const { S } = ctx, R = S.race; if (!R || R.over) return;
       const t = ctx.now();
@@ -442,18 +628,21 @@ function raceHost(cfg) {
       const ids = ctx.repsOnline();
       const allUsed = st.accept && ids.length > 0 && ids.every(id => (S.reps[id].used || 0) >= cfg.tries);
       if (t >= R.stepEnd || allUsed) {
-        if (R.step < steps.length - 1) { R.step++; enterStep(ctx); }
-        else if (cfg.fallback) {                      // 아무도 완전히 못 맞히면: 가장 많이 맞힌 대표(동점이면 먼저 낸 대표)
-          let best = null;
-          for (const id in S.reps) { const r = S.reps[id]; if (r.run === S.run && r.best > 0 && (!best || r.best > best.best || (r.best === best.best && r.bestAt < best.bestAt))) best = { ...r, id }; }
-          reveal(ctx, best, best ? best.best : 0);
-        } else reveal(ctx, null);
+        if (R.step < steps.length - 1 && !R.wins.length) { R.step++; enterStep(ctx); }
+        else {
+          if (!R.wins.length && cfg.fallback) {           // 아무도 완전히 못 맞히면: 가장 많이 맞힌 대표(동점이면 먼저 낸 대표)
+            let best = null;
+            for (const id in S.reps) { const r = S.reps[id]; if (r.run === S.run && r.best > 0 && (!best || r.best > best.best || (r.best === best.best && r.bestAt < best.bestAt))) best = { ...r, id }; }
+            if (best) { R.partial = best.best; win(ctx, best, best.best); }
+          }
+          finish(ctx);
+        }
         ctx.publish();
       }
     },
     onMsg(ctx, m) {
       const { S } = ctx, R = S.race; if (!R || R.over || R.revealUntil) return;
-      const rep = S.reps[m.id]; if (!rep || rep.run !== S.run) return;
+      const rep = S.reps[m.id]; if (!rep || rep.run !== S.run || rep.ok) return;
       if (m.q !== R.idx || m.step !== R.step) return;                 // 지난 문제·단계에 보낸 답은 무시
       const st = cfg.steps(R.idx)[R.step]; if (!st.accept) return;
       if ((rep.used || 0) >= cfg.tries) return;
@@ -462,14 +651,22 @@ function raceHost(cfg) {
       const ok = cfg.judge(R.idx, m.val, S);
       rep.last = ok ? 'ok' : 'wrong';
       if (!ok && cfg.score) { const sc = cfg.score(R.idx, m.val); if (sc > (rep.best || 0)) { rep.best = sc; rep.bestAt = ctx.now(); } }
-      if (ok) { reveal(ctx, { ...rep, id: m.id }); ctx.publish(); return; }
+      if (ok) {
+        rep.ok = true; rep.used = cfg.tries; rep.lock = 0;
+        const r = { ...rep, id: m.id };
+        if (R.wins.some(w => w.cls === rep.cls)) {        // 이미 등수에 든 반: 점수는 없지만 정답자로 이름을 띄운다
+          R.extra.push(tag(r)); ctx.mvp(r); ctx.feed(`${R.idx + 1}번 · ${who(r)} 정답 (같은 반 이미 점수)`);
+        } else win(ctx, r);
+        if (R.wins.length >= PLACES) finish(ctx);
+        ctx.publish(); return;
+      }
       rep.used = (rep.used || 0) + 1;
       rep.lock = rep.used < cfg.tries ? ctx.now() + cfg.lockMs : 0;
       ctx.publish();
     },
     skip(ctx) {
       const R = ctx.S.race; if (!R || R.over) return;
-      if (R.revealUntil) openQ(ctx, R.idx + 1); else reveal(ctx, null);
+      if (R.revealUntil) openQ(ctx, R.idx + 1); else finish(ctx);
     }
   };
 }
@@ -477,7 +674,7 @@ function raceHost(cfg) {
 function raceMe(id, tries, lockMs) {
   const R = S.race || {}, me = S.reps[id] || {};
   const lockLeft = Math.max(0, (me.lock || 0) - hostNow());
-  return { R, me, used: me.used || 0, lockLeft, done: (me.used || 0) >= tries, lockPct: lockLeft / lockMs * 100 };
+  return { R, me, used: me.used || 0, lockLeft, done: (me.used || 0) >= tries, ok: !!me.ok, lockPct: lockLeft / lockMs * 100 };
 }
 
 // =====================================================================

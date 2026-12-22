@@ -1,6 +1,7 @@
 // =====================================================================
 //  수리영역 · 큐브 세기 (선착순)
-//  28명이 같은 큐브 더미를 보고 개수를 낸다. 문제당 90초, 2번 기회, 틀리면 20초 대기. 맞히면 1점.
+//  28명이 같은 큐브 더미를 보고 개수를 낸다. 문제당 90초, 2번 기회, 틀리면 20초 대기.
+//  문제마다 먼저 맞힌 세 반이 3·2·1점, 세 번째 반이 맞히면 바로 다음 문제.
 // =====================================================================
 (() => {
 const SEED = 20261215, TRIES = 2, LOCK_MS = 20000, Q_MS = 90000;
@@ -34,7 +35,7 @@ const host = raceHost({
   steps: () => [{ ms: Q_MS, accept: true, reset: true }],
   tries: TRIES, lockMs: LOCK_MS,
   judge: (i, val) => String(val).trim() !== '' && Number(val) === PROBS[i].total,
-  points: () => 1,
+  places: 3, placePts: [3, 2, 1],
   answer: i => PROBS[i].total + '개'
 });
 
@@ -150,6 +151,7 @@ PLUGINS.cube = {
       if (R.revealUntil) st = '정답 공개 중… 곧 다음 문제가 나와요.';
       else if (S.paused) st = '잠시 멈췄어요.';
       else if (waiting) st = '답을 보냈어요. 확인 중…';
+      else if (m.ok) st = '<b>정답!</b> 다른 반이 맞힐 때까지 기다려요.';
       else if (m.done) st = '이 문제의 기회를 다 썼어요. 다음 문제를 기다려요.';
       else if (m.lockLeft > 0) st = `아쉽지만 정답이 아니에요. <b>${Math.ceil(m.lockLeft / 1000)}초</b> 뒤에 한 번 더 낼 수 있어요.`;
       else st = m.used === 1 ? '기회가 <b>1번</b> 남았어요. 꼼꼼히 세어 봐요!' : '끌어서 돌려 보며 세어요. 틀리면 20초 동안 못 내요.';

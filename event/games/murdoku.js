@@ -2,6 +2,7 @@
 //  추리영역 · 머토쿠 (선착순)
 //  머토쿠 화면(games/murdoku.html)을 선착순 모드로 불러 쓴다.
 //  인물·증거물 위치와 범인이 모두 맞아야 정답. 2번 기회, 틀리면 20초 대기. 일반 사건 2분, 보스 사건 3분.
+//  사건마다 먼저 맞힌 세 반이 3·2·1점, 세 번째 반이 맞히면 바로 다음 사건.
 // =====================================================================
 (() => {
 const FAST = params.has('fast');
@@ -15,7 +16,7 @@ const host = raceHost({
   steps: k => [{ ms: caseMs(k), accept: true, reset: true }],
   tries: TRIES, lockMs: LOCK_MS,
   judge: (i, val) => val === 'ok',
-  points: () => 1, revealMs: FAST ? 3000 : 10000,
+  places: 3, placePts: [3, 2, 1], revealMs: FAST ? 3000 : 10000,
   answer: () => '정답 공개'
 });
 
@@ -68,11 +69,11 @@ PLUGINS.murdoku = {
       if (R.idx !== this.lastQ || m.used !== this.lastUsed) this.pending = 0;
       this.lastQ = R.idx; this.lastUsed = m.used;
       const waiting = Date.now() < this.pending, can = !R.revealUntil && !S.paused && !m.done && m.lockLeft <= 0 && !waiting;
-      const note = can ? `범인 지목 (기회 ${TRIES - m.used}번)` : m.done ? '기회를 다 썼어요' : m.lockLeft > 0 ? `${Math.ceil(m.lockLeft / 1000)}초 뒤 다시` : waiting ? '확인 중…' : '잠시만요';
+      const note = can ? `범인 지목 (기회 ${TRIES - m.used}번)` : m.ok ? '정답! ✔' : m.done ? '기회를 다 썼어요' : m.lockLeft > 0 ? `${Math.ceil(m.lockLeft / 1000)}초 뒤 다시` : waiting ? '확인 중…' : '잠시만요';
       send(this.f, { type: 'md-load', case: R.idx, reveal: !!R.revealUntil, lock: !can, note });
       $('mNo').textContent = `사건 ${R.idx + 1} / ${N_CASES}${isBoss(R.idx) ? ' · ★★ 보스' : ''} · ${R.revealUntil ? '-' : fmtTime(R.stepEnd - hostNow())}`;
       const ch = $('mCh'); ch.innerHTML = '<span>기회</span>'; for (let i = 0; i < TRIES; i++) ch.append(h('i', { class: i < m.used ? 'used' : '' }));
-      $('mStat').innerHTML = R.revealUntil ? '판에 정답 배치와 범인이 나와요. 내 추리와 비교해 보세요!' : m.done ? '이 사건의 기회를 다 썼어요. 다음 사건을 기다려요.'
+      $('mStat').innerHTML = R.revealUntil ? '판에 정답 배치와 범인이 나와요. 내 추리와 비교해 보세요!' : m.ok ? '<b>정답!</b> 다른 반이 맞힐 때까지 기다려요.' : m.done ? '이 사건의 기회를 다 썼어요. 다음 사건을 기다려요.'
         : m.lockLeft > 0 ? `아직 아니에요! 배치를 다시 확인해 보세요. <b>${Math.ceil(m.lockLeft / 1000)}초</b> 뒤에 다시 지목할 수 있어요.`
         : '인물·증거물을 모두 놓고 범인을 지목해요. 위치와 범인이 모두 맞아야 정답!';
     }
