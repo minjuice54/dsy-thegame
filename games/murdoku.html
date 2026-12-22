@@ -536,7 +536,7 @@ function suspectPic(s, i) {
 function renderLeft() {
   const L = $('left'); L.innerHTML = '';
   const br = document.createElement('div'); br.className = 'brief';
-  br.innerHTML = '<div class="no type">CASE ' + String((mode === 'race' ? raceK + 1 : mode === 'rep' ? qi + 1 : qi) || 0).padStart(2, '0') + '</div>';
+  br.innerHTML = '<div class="no type">CASE ' + String((mode === 'race' ? raceNo : mode === 'rep' ? qi + 1 : qi) || 0).padStart(2, '0') + '</div>';
   const h = document.createElement('h2'); h.textContent = P.case.title; br.append(h);
   if (P.level >= 4) { const tg = document.createElement('span'); tg.className = 'hardtag'; tg.textContent = P.level >= 6 ? '★★ 보스 사건' : '★ 어려운 사건'; h.append(tg); }
   L.classList.toggle('two', P.suspects.length >= 7);
@@ -797,7 +797,7 @@ function raceCase(k) {
   if (!raceCache[k]) { const c = RACE_CASES[k]; raceCache[k] = c.boss ? JSON.parse(JSON.stringify(BOSS[c.r])) : MD.generate(SEED + c.r * 100 + c.i, c.lv); }
   return raceCache[k];
 }
-let raceK = -1, raceLock = false;
+let raceK = -1, raceNo = 0, raceLock = false;
 function fullCorrect() {
   for (let i = 0; i < P.suspects.length; i++) { const at = Object.keys(marks).find(k => marks[k].t === 'L' && marks[k].who === i); if (at == null || +at !== P.solution.suspects[i]) return false; }
   return evAt() === P.solution.evidence;
@@ -808,7 +808,7 @@ if (RACE) {
   mode = 'race';
   window.addEventListener('message', e => {
     const d = e.data || {}; if (d.type !== 'md-load') return;
-    if (d.case !== raceK) { raceK = d.case; const c = raceCase(d.case); if (d.title) c.case.title = d.title; queue = [c]; qi = 0; load(); $('hProg').textContent = '사건 ' + (d.case + 1) + (RACE_CASES[d.case].boss ? ' · ★★ 보스 사건' : ''); }
+    if (d.case !== raceK) { raceK = d.case; raceNo = d.no || d.case + 1; const c = raceCase(d.case); if (d.title) c.case.title = d.title; queue = [c]; qi = 0; load(); $('hProg').textContent = '사건 ' + raceNo + (RACE_CASES[d.case].boss ? ' · ★★ 보스 사건' : ''); }
     raceLock = !!d.lock; $('accuseBtn').disabled = raceLock || VIEW;
     $('accuseBtn').textContent = d.note || '범인 지목';
     if (d.reveal && !solved) { revealSolution(); if (!VIEW) flashMsg('범인은 ' + P.suspects[P.culprit].name + '!', 9500); }   // 정답 배치 + 범인 이름

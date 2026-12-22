@@ -17,7 +17,7 @@ const GAME_LIST = [
   { id: 'cube', name: '큐브 세기', short: '큐브', area: '수리영역', type: 'race', max: 100, perQ: 3 },
   { id: 'motion', name: '모션 게임 6종', short: '신체', area: '신체영역', type: 'sum', untimed: true, max: 200 },
   { id: 'word', name: '히든 워드', short: '워드', area: '언어영역', type: 'race', max: 100, perQ: 7 },
-  { id: 'murdoku', name: '머토쿠', short: '머토쿠', area: '추리영역', type: 'race', max: 100, perQ: 3, blind: true }
+  { id: 'murdoku', name: '머토쿠', short: '머토쿠', area: '추리영역', type: 'race', max: 100, perQ: 3, blind: true, ms: 20 * 60 * 1000 }
 ];
 const MEDAL = ['🥇', '🥈', '🥉'];
 const GAME = id => GAME_LIST.find(g => g.id === id);
@@ -197,7 +197,7 @@ function runHost() {
   function startGame() {
     if (S.phase !== 'ready') return;
     const g = GAME(S.game), P = PLUGINS[S.game];
-    S.phase = 'play'; S.gameStart = now(); S.gameEnd = g.untimed ? 0 : now() + EV.GAME_MS;
+    S.phase = 'play'; S.gameStart = now(); S.gameEnd = g.untimed ? 0 : now() + (g.ms || EV.GAME_MS);
     if (P && P.host && P.host.start) P.host.start(ctx);
     publish();
   }
@@ -297,6 +297,7 @@ function runHost() {
     $('hGame').textContent = g ? g.area + ' · ' + g.name : '게임을 고르세요';
     $('hTimer').textContent = S.phase === 'play' && S.gameEnd ? fmtTime((S.paused ? S.gameEnd - S.pausedAt : S.gameEnd - now())) : (S.phase === 'play' ? '시간 제한 없음' : '');
     $('hStart').disabled = S.phase !== 'ready';
+    $('hStart').textContent = g && g.untimed ? '게임 시작' : `게임 시작 (${Math.round(((g && g.ms) || EV.GAME_MS) / 60000)}분)`;
     $('hPause').disabled = S.phase !== 'play'; $('hPause').textContent = S.paused ? '다시 시작' : '일시정지';
     $('hEnd').disabled = S.phase !== 'play';
     const P = PLUGINS[S.game];

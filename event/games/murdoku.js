@@ -6,8 +6,9 @@
 // =====================================================================
 (() => {
 const FAST = params.has('fast');
-const N_CASES = 10, TRIES = 2, LOCK_MS = FAST ? 3000 : 10000;
-const isBoss = k => k % 5 === 4;
+const N_CASES = 6, TRIES = 2, LOCK_MS = FAST ? 3000 : 10000;
+const isBoss = k => k >= 4;                    // 5번(1부 끝)·6번(최종장)이 9×9 보스
+const PZ = [0, 1, 2, 3, 4, 9];                 // 경기 사건 → 퍼즐 번호 (1~4번 일반, 5번 보스, 최종장은 두 번째 보스 퍼즐)
 const caseMs = k => FAST ? 20000 : (isBoss(k) ? 180000 : 120000);
 const SRC = '../games/murdoku.html?race=1';
 // 사건 이야기 (퍼즐의 증거물·범인과 맞춘 초안 — '머토쿠 사건 이야기 초안' 문서에서 검토)
@@ -17,10 +18,6 @@ const STORY = [
   { t: '밤 9시의 과학실', item: '켜진 전등 스위치', who: '반장', s: '밤 9시, 순찰하던 선생님이 과학실에만 불이 켜져 있는 걸 발견했다. 오늘 마지막으로 과학실을 나간 사람은 누구일까?', r: '실험 보고서를 마무리하다 불 끄는 걸 깜빡했다.', l: '마지막에 나가는 사람이 불을 꺼요.' },
   { t: '피아노 위의 낙서', item: '낙서된 책', who: '도서부원', s: '음악실 피아노 위에 도서관 책 한 권이 펼쳐져 있다. 여백에는 음표 낙서가 가득… 이 책은 대출 기록조차 없는데?', r: '반납 정리를 하다 몰래 들고 와 악보를 그렸다.', l: '모두가 함께 쓰는 물건은 소중히 다뤄요.' },
   { t: '축제 전날 밤', item: '켜진 전등 스위치', who: '체육부장', boss: true, s: '축제 전날 밤, 모두 돌아간 학교에서 도서관 불만 밤새 켜져 있었다. 그날 저녁 학교에 남아 있던 용의자는 무려 8명. 지금까지 사건 현장마다 보이던 그림자가 이번에도…?', r: '응원 도구를 몰래 만들다 불 끄는 걸 잊었다. 그런데 도서관 창밖에서 누군가 녹음기를 들고 지켜보고 있었다…', l: '마지막에 나가는 사람이 불을 꺼요.' },
-  { t: '도서관의 배구공', item: '굴러다니는 공', who: '체육부장', s: '"조용히" 표지판이 붙은 도서관에서 퉁, 퉁, 공 튀는 소리가 난다. 서가 사이로 배구공이 굴러다니는데…', r: '점심시간에 몰래 토스 연습을 하다 공을 놓고 갔다.', l: '쓴 물건은 제자리에 돌려놓아요.' },
-  { t: '음악실의 쿵 소리', item: '굴러다니는 공', who: '방송부원', s: '음악 수업 중 어디선가 "쿵!" 하는 소리가 났다. 북 옆에는 축구공이, 사물함 위에는 켜진 녹음기가 놓여 있다.', r: '또 방송부원! 방송에 쓸 효과음이 필요했다고…', l: '쓴 물건은 제자리에 돌려놓아요.' },
-  { t: '사물함 속 수상한 냄새', item: '버려진 식판', who: '도서부원', s: '음악실 사물함에서 수상한 냄새가 난다. 열어 보니 반찬이 그대로 남은 식판이 숨겨져 있었다!', r: '책을 읽다가 급식 먹을 시간을 놓쳤다.', l: '먹을 만큼만 받고, 남기지 않아요.' },
-  { t: '급식실의 수상한 대본', item: '낙서된 책', who: '방송부원', s: '급식실 식탁 위에 낙서된 책이 남아 있다. 낙서를 자세히 보니 "장면 1, 효과음: 쿵!"… 이건 방송 대본?', r: '책 여백에 몰래 방송 대본을 썼다.', l: '모두가 함께 쓰는 물건은 소중히 다뤄요.' },
   { t: '최종장: 모든 사건의 배후', item: '켜진 전등 스위치', who: '방송부원', boss: true, s: '행사날, 모두 빠져나간 학교에서 한 교실에만 불이 켜져 있다. 칠판에는 "동수영 미스터리 특집, 마지막 화"라는 글씨가… 지금까지 사건을 지켜본 그림자의 정체를 밝혀라!', r: '모든 사건을 몰래 녹음해 〈동수영 미스터리 특집〉 방송을 만들고 있었다. 마지막 장면을 찍느라 불 끄는 것도 잊은 채…', l: '마지막에 나가는 사람이 불을 꺼요. 그리고 촬영 전에는 허락 받기!' }
 ];
 const INTRO_MS = FAST ? 3000 : 9000;           // 사건 브리핑 (그동안 판은 가리고 시간은 멈춤)
@@ -47,7 +44,7 @@ function intro(ov, R, left) {
   if (ov.dataset.k !== k) {
     ov.dataset.k = k; ov.innerHTML = '';
     ov.append(h('div', { class: 'brief' + (st.boss ? ' boss' : '') },
-      h('div', { class: 'bfTop mono' }, `CASE ${String(R.idx + 1).padStart(2, '0')}${st.boss ? ' · ★ 보스 사건' : ''}`),
+      h('div', { class: 'bfTop mono' }, `CASE ${String(R.idx + 1).padStart(2, '0')}${R.idx === N_CASES - 1 ? ' · ★ 최종장' : st.boss ? ' · ★ 보스 사건' : ''}`),
       h('div', { class: 'bfTitle' }, st.t || '사건'),
       h('div', { class: 'bfStory' }), h('div', { class: 'bfItem' }, '현장에 남은 증거 · ', h('b', {}, st.item || '')),
       h('div', { class: 'bfStamp' }, '수사 개시')));
@@ -76,7 +73,7 @@ PLUGINS.murdoku = {
     },
     update() {
       const R = S.race; if (!R || R.idx >= N_CASES) return;
-      send(this.f, { type: 'md-load', case: R.idx, title: (STORY[R.idx] || {}).t, reveal: !!R.revealUntil, lock: true });
+      send(this.f, { type: 'md-load', case: PZ[R.idx], no: R.idx + 1, title: (STORY[R.idx] || {}).t, reveal: !!R.revealUntil, lock: true });
       $('mNo').textContent = `사건 ${R.idx + 1}${isBoss(R.idx) ? ' · ★★ 보스' : ''}`;
       $('mTimer').textContent = R.revealUntil ? '--' : (S.paused ? '일시정지' : fmtTime(R.stepEnd - hostNow()));
       const ids = (S.online || []).filter(id => /^\d+-\d+$/.test(id) && S.reps[id] && S.reps[id].run === S.run);
@@ -97,7 +94,7 @@ PLUGINS.murdoku = {
       this.f = frame($('mStage'), false); this.pending = 0; this.lastUsed = -1; this.lastQ = -1;
       this.onMsg = e => {
         if (!el.isConnected) return removeEventListener('message', this.onMsg);
-        const d = e.data || {}, R = S.race; if (d.type !== 'md-submit' || !R || d.case !== R.idx) return;
+        const d = e.data || {}, R = S.race; if (d.type !== 'md-submit' || !R || d.case !== PZ[R.idx]) return;
         T.send({ k: 'answer', id, q: R.idx, step: 0, val: d.ok ? 'ok' : 'no' }); this.pending = Date.now() + 4000; this.update(el, id);
       };
       addEventListener('message', this.onMsg);
@@ -109,7 +106,7 @@ PLUGINS.murdoku = {
       this.lastQ = R.idx; this.lastUsed = m.used;
       const waiting = Date.now() < this.pending, briefing = (R.countUntil || 0) > hostNow(), can = !R.revealUntil && !S.paused && !m.done && m.lockLeft <= 0 && !waiting && !briefing;
       const note = can ? `범인 지목 (기회 ${TRIES - m.used}번)` : briefing ? '사건 브리핑 중' : m.ok ? '정답! ✔' : m.done ? '기회를 다 썼어요' : m.lockLeft > 0 ? `${Math.ceil(m.lockLeft / 1000)}초 뒤 다시` : waiting ? '확인 중…' : '잠시만요';
-      send(this.f, { type: 'md-load', case: R.idx, title: (STORY[R.idx] || {}).t, reveal: !!R.revealUntil, lock: !can, note });
+      send(this.f, { type: 'md-load', case: PZ[R.idx], no: R.idx + 1, title: (STORY[R.idx] || {}).t, reveal: !!R.revealUntil, lock: !can, note });
       $('mNo').textContent = `사건 ${R.idx + 1} / ${N_CASES}${isBoss(R.idx) ? ' · ★★ 보스' : ''} · ${R.revealUntil ? '-' : fmtTime(R.stepEnd - hostNow())}`;
       const ch = $('mCh'); ch.innerHTML = '<span>기회</span>'; for (let i = 0; i < TRIES; i++) ch.append(h('i', { class: i < m.used ? 'used' : '' }));
       $('mStat').innerHTML = R.revealUntil ? '판에 정답 배치와 범인이 나와요. 내 추리와 비교해 보세요!' : m.ok ? '<b>정답!</b> 다른 반이 맞힐 때까지 기다려요.' : m.done ? '이 사건의 기회를 다 썼어요. 다음 사건을 기다려요.'
