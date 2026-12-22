@@ -10,7 +10,7 @@ const SPOT_HITS = {"03_rep1_round1_classroom_front": [{"x": 0.6459, "y": 0.101, 
 const ORDER = [0, 3, 6, 9, 1, 4, 7, 10, 2, 5, 8, 11].map(i => SPOT_SCENES[i]);
 const FAST = params.has('fast');                        // 시험용: 시간 짧게
 const TRIES = 2, LOCK_MS = FAST ? 3000 : 20000, MEM_MS = FAST ? 3000 : 60000, DARK_MS = FAST ? 2400 : 3100, FIND_MS = FAST ? 30000 : 120000, MAX_MARKS = 5, AR = 941 / 1672;
-const CURTAIN_MS = 800, GRACE_MS = 1500, REVEAL_MS = FAST ? 3000 : 10000;   // 커튼 닫힘·열림 0.8초, 시간 끝난 뒤 자동 제출 받아 주기, 정답 공개 10초
+const CURTAIN_MS = 800, OPEN_MS = 1100, GRACE_MS = 1500, REVEAL_MS = FAST ? 3000 : 10000;   // 커튼 닫힘·열림 0.8초, 시간 끝난 뒤 자동 제출 받아 주기, 정답 공개 10초
 const IMG = (name, ab) => `assets/spot/${name}_${ab}.webp`;
 const STEPS = [{ ms: MEM_MS, accept: false, label: '외우기' }, { ms: DARK_MS, accept: false, label: '암실' }, { ms: FIND_MS + GRACE_MS, accept: true, reset: true, label: '찾기' }];
 
@@ -60,7 +60,7 @@ function sceneState(R) {                  // 지금 보여줄 사진과 커튼
   if (R.step === 0) return { name, ab: 'A', shut: false, ans: false };
   if (R.step === 1) {                       // 0.8초 동안 커튼이 닫히고, 닫힌 뒤 그림을 바꾸고, 끝나기 0.8초 전에 열린다
     const left = R.stepEnd - hostNow(), gone = DARK_MS - left;
-    return { name, ab: gone < CURTAIN_MS ? 'A' : 'B', shut: left > CURTAIN_MS, ans: false };
+    return { name, ab: gone < CURTAIN_MS ? 'A' : 'B', shut: left > OPEN_MS, ans: false };      // 끝나기 1.1초 전부터 커튼이 양옆으로 걷힌다
   }
   return { name, ab: 'B', shut: false, ans: false };
 }
