@@ -35,7 +35,7 @@ const host = raceHost({
   steps: () => [{ ms: Q_MS, accept: true, reset: true }],
   tries: TRIES, lockMs: LOCK_MS,
   judge: (i, val) => String(val).trim() !== '' && Number(val) === PROBS[i].total,
-  places: 3, placePts: [3, 2, 1],
+  places: 3, placePts: [3, 2, 1], revealMs: params.has('fast') ? 3000 : 10000,   // 정답 공개 10초
   answer: i => PROBS[i].total + '개'
 });
 
