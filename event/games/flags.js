@@ -153,12 +153,13 @@ PLUGINS.flags = {
         h('div', { class: 'panel' }, h('div', { class: 'mono mute', id: 'fNo' }), h('div', { class: 'cnt', id: 'fCnt' }), h('div', { class: 'timer mono', id: 'fTimer' }),
           h('button', { class: 'pri big-btn', id: 'fSend' }, '제출'), h('div', { class: 'stat', id: 'fStat' }))));
       this.key = ''; this.sel = new Set(); this.sent = -1;
-      const submit = () => {
+      const submit = auto => {                        // 직접 제출은 고를 개수를 다 채워야만 (시간이 끝나면 고른 만큼 자동 제출)
         const F = S.race; if (!F || F.step !== 1 || this.sent === F.idx) return;
+        if (!auto && this.sel.size !== ROUNDS[F.idx].lv.need) return;
         T.send({ k: 'answer', id, q: F.idx, step: 1, val: JSON.stringify([...this.sel]) }); this.sent = F.idx; this.update(el, id);
       };
       this.submit = submit;
-      $('fSend').onclick = submit;
+      $('fSend').onclick = () => submit(false);
     },
     update(el, id) {
       const F = S.race; if (!F || F.idx < 0 || !ROUNDS[F.idx]) return;
@@ -176,13 +177,13 @@ PLUGINS.flags = {
       $('fBig').classList.toggle('hide', F.step !== 0); $('fGrid').classList.toggle('hide', F.step === 0);
       if (F.step === 0) bigFlag($('fBig'));
       const left = F.stepEnd - 1200 - hostNow();
-      if (F.step === 1 && left <= 0 && this.sent !== F.idx) this.submit();          // 시간이 끝나면 고른 만큼 자동 제출
+      if (F.step === 1 && left <= 0 && this.sent !== F.idx) this.submit(true);          // 시간이 끝나면 고른 만큼 자동 제출
       $('fTimer').textContent = F.step === 1 ? Math.max(0, Math.ceil(left / 1000)) + '초' : '';
       $('fCnt').textContent = F.step === 1 ? `고른 국기 ${this.sel.size} / ${R.lv.need}` : '';
       const sent = this.sent === F.idx;
-      $('fSend').disabled = F.step !== 1 || sent || this.sel.size === 0;
+      $('fSend').disabled = F.step !== 1 || sent || this.sel.size !== R.lv.need;
       $('fGrid').classList.toggle('locked', sent);
-      $('fStat').innerHTML = F.step === 0 ? '국기를 잘 보고 외워요!' : F.step === 2 ? '제출 완료! 다음 라운드를 준비해요.' : sent ? '<b>제출 완료!</b> 다른 대표를 기다려요.' : `본 국기를 <b>${R.lv.need}개</b> 골라 제출해요. 빨리 다 맞히면 보너스!`;
+      $('fStat').innerHTML = F.step === 0 ? '국기를 잘 보고 외워요!' : F.step === 2 ? '제출 완료! 다음 라운드를 준비해요.' : sent ? '<b>제출 완료!</b> 다른 대표를 기다려요.' : this.sel.size < R.lv.need ? `본 국기를 <b>${R.lv.need}개</b> 다 골라야 제출할 수 있어요. (<b>${R.lv.need - this.sel.size}개</b> 더)` : '다 골랐어요! <b>제출</b>을 눌러요. 빨리 다 맞히면 보너스!';
     }
   }
 };
