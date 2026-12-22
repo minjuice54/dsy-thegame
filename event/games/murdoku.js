@@ -10,14 +10,29 @@ const N_CASES = 10, TRIES = 2, LOCK_MS = FAST ? 3000 : 10000;
 const isBoss = k => k % 5 === 4;
 const caseMs = k => FAST ? 20000 : (isBoss(k) ? 180000 : 120000);
 const SRC = '../games/murdoku.html?race=1';
+// 사건 이야기 (퍼즐의 증거물·범인과 맞춘 초안 — '머토쿠 사건 이야기 초안' 문서에서 검토)
+const STORY = [
+  { t: '사라진 가지무침', item: '버려진 식판', who: '급식왕', s: '점심시간이 끝난 1시 10분, 교무실 앞에서 반찬이 그대로 남은 식판이 발견됐다. 오늘 반찬은 모두가 싫어하는 가지무침… 누가 몰래 버리고 도망쳤을까?', r: '"다 먹을 수 있었는데… 가지만은 도저히…"', l: '먹을 만큼만 받고, 남기지 않아요.' },
+  { t: '교무실의 농구공', item: '굴러다니는 공', who: '방송부원', s: '체육 수업이 끝나고, 교무실 한가운데로 농구공 하나가 데굴데굴 굴러 들어왔다. 정리 당번은 분명 다 넣었다고 하는데…', r: '공 튀는 소리를 녹음하려다 그만 놓쳐 버렸다.', l: '쓴 물건은 제자리에 돌려놓아요.' },
+  { t: '밤 9시의 과학실', item: '켜진 전등 스위치', who: '반장', s: '밤 9시, 순찰하던 선생님이 과학실에만 불이 켜져 있는 걸 발견했다. 오늘 마지막으로 과학실을 나간 사람은 누구일까?', r: '실험 보고서를 마무리하다 불 끄는 걸 깜빡했다.', l: '마지막에 나가는 사람이 불을 꺼요.' },
+  { t: '피아노 위의 낙서', item: '낙서된 책', who: '도서부원', s: '음악실 피아노 위에 도서관 책 한 권이 펼쳐져 있다. 여백에는 음표 낙서가 가득… 이 책은 대출 기록조차 없는데?', r: '반납 정리를 하다 몰래 들고 와 악보를 그렸다.', l: '모두가 함께 쓰는 물건은 소중히 다뤄요.' },
+  { t: '축제 전날 밤', item: '켜진 전등 스위치', who: '체육부장', boss: true, s: '축제 전날 밤, 모두 돌아간 학교에서 도서관 불만 밤새 켜져 있었다. 그날 저녁 학교에 남아 있던 용의자는 무려 8명. 지금까지 사건 현장마다 보이던 그림자가 이번에도…?', r: '응원 도구를 몰래 만들다 불 끄는 걸 잊었다. 그런데 도서관 창밖에서 누군가 녹음기를 들고 지켜보고 있었다…', l: '마지막에 나가는 사람이 불을 꺼요.' },
+  { t: '도서관의 배구공', item: '굴러다니는 공', who: '체육부장', s: '"조용히" 표지판이 붙은 도서관에서 퉁, 퉁, 공 튀는 소리가 난다. 서가 사이로 배구공이 굴러다니는데…', r: '점심시간에 몰래 토스 연습을 하다 공을 놓고 갔다.', l: '쓴 물건은 제자리에 돌려놓아요.' },
+  { t: '음악실의 쿵 소리', item: '굴러다니는 공', who: '방송부원', s: '음악 수업 중 어디선가 "쿵!" 하는 소리가 났다. 북 옆에는 축구공이, 사물함 위에는 켜진 녹음기가 놓여 있다.', r: '또 방송부원! 방송에 쓸 효과음이 필요했다고…', l: '쓴 물건은 제자리에 돌려놓아요.' },
+  { t: '사물함 속 수상한 냄새', item: '버려진 식판', who: '도서부원', s: '음악실 사물함에서 수상한 냄새가 난다. 열어 보니 반찬이 그대로 남은 식판이 숨겨져 있었다!', r: '책을 읽다가 급식 먹을 시간을 놓쳤다.', l: '먹을 만큼만 받고, 남기지 않아요.' },
+  { t: '급식실의 수상한 대본', item: '낙서된 책', who: '방송부원', s: '급식실 식탁 위에 낙서된 책이 남아 있다. 낙서를 자세히 보니 "장면 1, 효과음: 쿵!"… 이건 방송 대본?', r: '책 여백에 몰래 방송 대본을 썼다.', l: '모두가 함께 쓰는 물건은 소중히 다뤄요.' },
+  { t: '최종장: 모든 사건의 배후', item: '켜진 전등 스위치', who: '방송부원', boss: true, s: '행사날, 모두 빠져나간 학교에서 한 교실에만 불이 켜져 있다. 칠판에는 "동수영 미스터리 특집, 마지막 화"라는 글씨가… 지금까지 사건을 지켜본 그림자의 정체를 밝혀라!', r: '모든 사건을 몰래 녹음해 〈동수영 미스터리 특집〉 방송을 만들고 있었다. 마지막 장면을 찍느라 불 끄는 것도 잊은 채…', l: '마지막에 나가는 사람이 불을 꺼요. 그리고 촬영 전에는 허락 받기!' }
+];
+const INTRO_MS = FAST ? 3000 : 9000;           // 사건 브리핑 (그동안 판은 가리고 시간은 멈춤)
+
 
 const host = raceHost({
   count: () => N_CASES,
   steps: k => [{ ms: caseMs(k), accept: true, reset: true }],
   tries: TRIES, lockMs: LOCK_MS,
   judge: (i, val) => val === 'ok',
-  places: 3, placePts: [3, 2, 1], revealMs: FAST ? 3000 : 10000,
-  answer: () => '정답 공개'
+  places: 3, placePts: [3, 2, 1], revealMs: FAST ? 3000 : 10000, countdownMs: INTRO_MS, firstCountdown: true,
+  answer: i => `범인은 ${(STORY[i] || {}).who || '?'}!`
 });
 
 function frame(box, view) {
@@ -26,8 +41,25 @@ function frame(box, view) {
 }
 const send = (f, msg) => { try { f.contentWindow.postMessage(msg, '*'); } catch (e) {} };
 
+// 사건 브리핑 화면 (전자칠판·대표 크롬북 공통, 다음 문제 3·2·1 자리에)
+function intro(ov, R, left) {
+  const st = STORY[R.idx] || {}, k = 'md' + R.idx;
+  if (ov.dataset.k !== k) {
+    ov.dataset.k = k; ov.innerHTML = '';
+    ov.append(h('div', { class: 'brief' + (st.boss ? ' boss' : '') },
+      h('div', { class: 'bfTop mono' }, `CASE ${String(R.idx + 1).padStart(2, '0')}${st.boss ? ' · ★ 보스 사건' : ''}`),
+      h('div', { class: 'bfTitle' }, st.t || '사건'),
+      h('div', { class: 'bfStory' }), h('div', { class: 'bfItem' }, '현장에 남은 증거 · ', h('b', {}, st.item || '')),
+      h('div', { class: 'bfStamp' }, '수사 개시')));
+    const box = ov.querySelector('.bfStory'), text = st.s || '', t0 = performance.now(), dur = Math.min(INTRO_MS - 2500, text.length * 45);
+    const type = t => { if (!box.isConnected || ov.dataset.k !== k) return; const n = Math.min(text.length, Math.round(text.length * (t - t0) / dur)); box.textContent = text.slice(0, n); if (n < text.length) requestAnimationFrame(type); };
+    requestAnimationFrame(type);
+  }
+  ov.querySelector('.bfStamp').classList.toggle('on', left < 1600);
+}
 PLUGINS.murdoku = {
   host,
+  intro,
   banner: true,                                  // 정답 공개 때 판(범인·배치)이 보이도록 위쪽 띠로
   maxTries: () => TRIES,
   hostView(el, S) {
@@ -44,12 +76,19 @@ PLUGINS.murdoku = {
     },
     update() {
       const R = S.race; if (!R || R.idx >= N_CASES) return;
-      send(this.f, { type: 'md-load', case: R.idx, reveal: !!R.revealUntil, lock: true });
+      send(this.f, { type: 'md-load', case: R.idx, title: (STORY[R.idx] || {}).t, reveal: !!R.revealUntil, lock: true });
       $('mNo').textContent = `사건 ${R.idx + 1}${isBoss(R.idx) ? ' · ★★ 보스' : ''}`;
       $('mTimer').textContent = R.revealUntil ? '--' : (S.paused ? '일시정지' : fmtTime(R.stepEnd - hostNow()));
       const ids = (S.online || []).filter(id => /^\d+-\d+$/.test(id) && S.reps[id] && S.reps[id].run === S.run);
       $('mLeft').textContent = `기회가 남은 대표 ${ids.filter(id => (S.reps[id].used || 0) < TRIES).length}명 / ${ids.length}명`;
       $('mFeed').innerHTML = S.feed.slice(0, 6).map(f => esc(f.text)).join('<br>') || '아직 없어요';
+      // 범인 공개 카드 (정답 공개 동안 판 아래쪽에)
+      let card = $('mCulprit'); const st = STORY[R.idx] || {};
+      if (R.revealUntil) {
+        if (!card) { card = h('div', { id: 'mCulprit', class: 'culprit' }); $('mStage').append(card); }
+        if (card.dataset.k !== String(R.idx)) { card.dataset.k = R.idx; card.innerHTML = '';
+          card.append(h('div', { class: 'cpStamp' }, '범인 검거'), h('div', { class: 'cpBody' }, h('div', { class: 'cpWho' }, '범인은 ', h('b', {}, st.who || '?'), '!'), h('div', { class: 'cpLine' }, st.r || ''), h('div', { class: 'cpLesson' }, '💡 ' + (st.l || '')))); }
+      } else if (card) card.remove();
     }
   },
   rep: {
@@ -68,9 +107,9 @@ PLUGINS.murdoku = {
       const m = raceMe(id, TRIES, LOCK_MS);
       if (R.idx !== this.lastQ || m.used !== this.lastUsed) this.pending = 0;
       this.lastQ = R.idx; this.lastUsed = m.used;
-      const waiting = Date.now() < this.pending, can = !R.revealUntil && !S.paused && !m.done && m.lockLeft <= 0 && !waiting;
-      const note = can ? `범인 지목 (기회 ${TRIES - m.used}번)` : m.ok ? '정답! ✔' : m.done ? '기회를 다 썼어요' : m.lockLeft > 0 ? `${Math.ceil(m.lockLeft / 1000)}초 뒤 다시` : waiting ? '확인 중…' : '잠시만요';
-      send(this.f, { type: 'md-load', case: R.idx, reveal: !!R.revealUntil, lock: !can, note });
+      const waiting = Date.now() < this.pending, briefing = (R.countUntil || 0) > hostNow(), can = !R.revealUntil && !S.paused && !m.done && m.lockLeft <= 0 && !waiting && !briefing;
+      const note = can ? `범인 지목 (기회 ${TRIES - m.used}번)` : briefing ? '사건 브리핑 중' : m.ok ? '정답! ✔' : m.done ? '기회를 다 썼어요' : m.lockLeft > 0 ? `${Math.ceil(m.lockLeft / 1000)}초 뒤 다시` : waiting ? '확인 중…' : '잠시만요';
+      send(this.f, { type: 'md-load', case: R.idx, title: (STORY[R.idx] || {}).t, reveal: !!R.revealUntil, lock: !can, note });
       $('mNo').textContent = `사건 ${R.idx + 1} / ${N_CASES}${isBoss(R.idx) ? ' · ★★ 보스' : ''} · ${R.revealUntil ? '-' : fmtTime(R.stepEnd - hostNow())}`;
       const ch = $('mCh'); ch.innerHTML = '<span>기회</span>'; for (let i = 0; i < TRIES; i++) ch.append(h('i', { class: i < m.used ? 'used' : '' }));
       $('mStat').innerHTML = R.revealUntil ? '판에 정답 배치와 범인이 나와요. 내 추리와 비교해 보세요!' : m.ok ? '<b>정답!</b> 다른 반이 맞힐 때까지 기다려요.' : m.done ? '이 사건의 기회를 다 썼어요. 다음 사건을 기다려요.'

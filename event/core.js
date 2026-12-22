@@ -543,6 +543,13 @@ function countdownOverlay(mem) {                       // 다음 문제 3·2·1
   if (!ov) { ov = h('div', { id: 'countdown', class: 'hide' }, h('div', { class: 'cdLab' }, '다음 문제'), h('div', { class: 'cdNum' })); document.body.append(ov); }
   const R = S && S.race, left = R && S.phase === 'play' && !S.paused ? (R.countUntil || 0) - hostNow() : 0;
   if (left <= 0) { ov.classList.add('hide'); if (mem) mem.n = 0; return; }
+  const P = PLUGINS[S.game];
+  if (P && P.intro) {                                     // 게임별 소개 화면 (머토쿠 사건 브리핑)
+    ov.classList.remove('hide'); ov.classList.add('introMode');
+    if (!ov.querySelector('.brief') || ov.dataset.k !== 'md' + R.idx) { ov.innerHTML = ''; ov.dataset.k = ''; }
+    P.intro(ov, R, left); if (mem && mem.k !== R.idx) { mem.k = R.idx; SFX.whoosh(); } return;
+  }
+  if (ov.classList.contains('introMode') || !ov.querySelector('.cdNum')) { ov.classList.remove('introMode'); ov.innerHTML = ''; ov.dataset.k = ''; ov.append(h('div', { class: 'cdLab' }), h('div', { class: 'cdNum' })); }
   const n = Math.ceil(left / 1000); ov.classList.remove('hide');
   const num = ov.querySelector('.cdNum');
   if (num.textContent !== String(n)) { num.textContent = n; num.classList.remove('go'); void num.offsetWidth; num.classList.add('go'); if (mem) SFX.blip(4 - n); }
@@ -741,7 +748,7 @@ function raceHost(cfg) {
     Object.assign(S.race, { idx: i, step: 0, solved: null, wins: [], extra: [], partial: 0, revealUntil: 0, answer: '', pts: 0, countUntil: 0 });
     for (const id in S.reps) Object.assign(S.reps[id], { used: 0, lock: 0, best: 0, bestAt: 0, ok: false });
     enterStep(ctx);
-    if (cfg.countdownMs && i > 0) { S.race.countUntil = ctx.now() + cfg.countdownMs; S.race.stepEnd += cfg.countdownMs; }   // 다음 문제 3·2·1 (그동안 문제는 가리고 시간은 멈춤)
+    if (cfg.countdownMs && (i > 0 || cfg.firstCountdown)) { S.race.countUntil = ctx.now() + cfg.countdownMs; S.race.stepEnd += cfg.countdownMs; }   // 다음 문제 3·2·1 (그동안 문제는 가리고 시간은 멈춤)
   }
   const tag = r => ({ id: r.id, cls: r.cls, sid: r.sid, name: r.name });
   function win(ctx, r, partial) {                         // 한 반이 등수 안에 들었을 때
