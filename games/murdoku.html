@@ -896,6 +896,21 @@ $('coachNext').onclick = () => {
   if (s.end) { tut = null; document.body.classList.remove('tut'); $('coach').classList.add('hide'); $('coachNext').classList.remove('pulse'); for (const c of $('board').children) c.classList.remove('flash'); nextCase(); return; }
   tut.i++; showTut();
 };
+if (new URLSearchParams(location.search).has('guide')) {   // 1교시 설명 모드: 진행자가 단계를 넘기면 전자칠판의 배우기 화면이 그 단계로
+  document.documentElement.classList.add('guideMode');
+  const gst = document.createElement('style'); gst.textContent = 'html.guideMode body{pointer-events:none} html.guideMode #coachNext,html.guideMode #coachBack,html.guideMode #msgBtn{display:none!important}'; document.head.append(gst);
+  const setStep = n => {
+    if (!P || !P.tutorial) begin('practice', 0);
+    if (tut && tut.shrink) tut.shrink();
+    if (!tut) return;
+    n = Math.max(0, Math.min(TUT.length - 1, n));
+    marks = {};
+    for (let i = 0; i < n; i++) { const s = TUT[i].tap; if (s) { if (s.who === 'V') placeEvidence(s.cell); else placeLetter(s.who, s.cell); } }
+    drawMarks(); tut.i = n; showTut();
+  };
+  addEventListener('message', e => { if (e.data && e.data.guideStep != null) setStep(+e.data.guideStep); });
+  setStep(+new URLSearchParams(location.search).get('step') || 0);
+}
 window.__md = { get P() { return P; }, get marks() { return marks; } };
 }
 </script>

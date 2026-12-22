@@ -1,0 +1,279 @@
+// =====================================================================
+//  1교시 설명 모드 — 진행자가 [다음]을 누르면 7개 반 전자칠판이 같은 설명 화면으로 넘어간다
+// =====================================================================
+'use strict';
+const PRACTICE_URL = 'https://숏.한국/dsy/연습게임/';
+const PRACTICE_MS = 10 * 60 * 1000;
+const REP_URL_TEXT = 'minjuice54.github.io/dsy-thegame/event/?role=rep';
+const GIMG = n => 'assets/guide/' + n;
+
+const GUIDE = [
+  { id: 'open', name: '오프닝',
+    note: '오늘은 2학년 7개 반이 6개 영역 게임으로 최강반을 가립니다. 지금은 크롬북을 닫고 화면을 봐 주세요.' },
+  { id: 'score', name: '점수 방식',
+    note: '게임마다 점수를 만점 기준으로 바꿔 더해요. 신체 200점, 나머지 100점, 모두 700점. 게임이 끝날 때마다 이번 게임 순위와 종합 순위가 나와요.' },
+  { id: 'game', g: 'flags', name: '만국기', area: '인지영역', tags: ['대표 4명', '반별 합산', '100점'],
+    rules: ['국기가 한 장씩 빠르게 지나가요. 잘 보고 외워요.', '국기 판에서 방금 본 국기를 <b>정해진 개수만큼</b> 골라 제출해요. (30초)', '비슷하게 생긴 <b>함정 국기</b>를 조심!', '맞힌 만큼 점수, 다 맞히면 빠를수록 보너스. 대표 4명 점수를 더해요.'],
+    shots: [['flags1.webp', '① 지나가는 국기를 외워요'], ['flags2.webp', '② 본 국기를 개수에 맞춰 골라요'], ['flags3.webp', '전자칠판에서도 같은 화면을 함께 봐요']],
+    note: '만국기는 대표 4명이 모두 각자 풀고 점수를 더해요. 개수를 딱 맞춰야 제출돼요.' },
+  { id: 'game', g: 'spot', name: '달라진 그림 찾기', area: '관찰영역', tags: ['대표 4명', '선착순 1등 반', '100점'],
+    rules: ['그림을 <b>60초</b> 동안 외워요.', '커튼이 닫혔다 열리면(약 7초) 그림 <b>5곳</b>이 달라져 있어요.', '달라진 곳을 눌러 표시하고 제출! 기회 2번, 틀리면 20초 기다려요.', '가장 먼저 5곳을 다 찾은 반이 1등이에요.'],
+    shots: [['spot1.webp', '① 60초 동안 그림 외우기'], ['spot2.webp', '② 커튼이 닫히는 암실'], ['spot3.webp', '③ 달라진 곳을 눌러 표시']],
+    note: '7개 반 대표 28명이 같은 그림을 동시에 풀어요. 1등 반만 점수를 받아요.' },
+  { id: 'game', g: 'cube', name: '큐브 세기', area: '수리영역', tags: ['대표 4명', '선착순 1·2·3등', '100점'],
+    rules: ['쌓인 큐브를 <b>돌려 보며</b> 모두 몇 개인지 세요.', '숫자를 넣고 제출! 기회 2번, 틀리면 10초 기다려요.', '먼저 맞힌 세 반이 <b>3·2·1점</b>을 받아요.', '3등이 나오면 정답 공개 → 다음 문제 3·2·1!'],
+    shots: [['cube1.webp', '① 큐브를 끌어서 돌려 보기'], ['cube2.webp', '② 개수를 넣고 제출'], ['cube3.webp', '③ 정답 공개'], ['cube4.webp', '④ 다음 문제 카운트다운']],
+    note: '뒤에 숨은 큐브까지 세야 해요. 찍으면 기회만 날아가요.' },
+  { id: 'motion', g: 'motion', name: '모션 게임 6종', area: '신체영역', tags: ['대표 14명', '반별 합산', '200점'],
+    note: '신체영역은 3교시에 전자칠판 카메라 앞에서 해요. 오늘은 설명만 하고 연습은 하지 않아요. 대표가 칠판 앞 2m 테이프에 서서 양팔을 벌리면 시작돼요.' },
+  { id: 'game', g: 'word', name: '히든 워드', area: '언어영역', tags: ['대표 4명', '선착순 1등 반', '100점'],
+    rules: ['숨은 단어 하나를 맞혀요. 힌트 단어가 <b>90초마다 하나씩</b>, 최대 7개 열려요.', '글자 수 칸은 <b>4번째 힌트부터</b> 보여요.', '힌트마다 기회 2번, 틀리면 5초 기다려요.', '1등 반만 점수! 빨리 맞힐수록 높아요. (첫 힌트 7점 → 마지막 1점)'],
+    shots: [['word1.webp', '① 첫 번째 힌트'], ['word2.webp', '② 힌트가 하나씩 더 열려요'], ['word3.webp', '③ 정답 공개']],
+    note: '띄어쓰기는 상관없어요. 모르겠으면 패스하고 다음 힌트를 기다려도 돼요.' },
+  { id: 'game', g: 'murdoku', name: '머토쿠', area: '추리영역', tags: ['대표 4명', '선착순 1·2·3등', '100점', '20분'],
+    rules: ['사건 브리핑을 보고, 용의자들의 <b>단서</b>를 읽어요.', '가로줄·세로줄마다 사람(또는 증거물)이 <b>딱 하나씩</b>!', '사람을 다 놓으면 증거물 자리가 나와요. <b>증거물과 같은 방</b>에 있던 사람이 범인!', '기회 2번, 틀리면 10초. 먼저 맞힌 세 반이 3·2·1점. 사건 6개(마지막 2개는 보스).'],
+    shots: [['murdoku1.webp', '① 사건 브리핑'], ['murdoku2.webp', '② 단서를 읽고 사건 보드에 표시'], ['murdoku3.webp', '③ 다 놓으면 범인 지목']],
+    note: '머토쿠는 가장 어려워서 다음 화면에서 예시 사건을 함께 풀어 볼게요. 머토쿠를 하는 동안은 종합 순위가 비밀이에요.' },
+  { id: 'mdex', name: '머토쿠 예시', steps: 12,
+    note: '[다음]을 누를 때마다 한 단계씩 풀려요. 화면의 설명을 읽어 주며 반 전체가 함께 답을 말해 보게 하세요.' },
+  { id: 'common', name: '공통 규칙',
+    note: '대표가 아닌 학생이 답을 말하면 감점이에요. 응원은 마음껏 해도 돼요.' },
+  { id: 'practice', name: '연습 시간',
+    note: '이제 크롬북을 열고 연습 페이지로 들어가세요. 10분 동안 관심 있는 게임 2~3개를 해 보고, 맡고 싶은 게임을 생각해 두세요.' },
+  { id: 'pick', name: '대표 정하기',
+    note: '반별로 담임 선생님과 대표를 정해요. 전자칠판 표를 눌러 이름을 써 넣을 수 있어요.' },
+  { id: 'seat', name: '대표석 준비',
+    note: '대표석 크롬북 4대에서 대표 입장 링크를 열고, 우리 반 번호를 눌러 주세요. 학번은 게임이 시작되기 직전에 그 게임 대표가 입력해요.' }
+];
+const MOTION6 = [
+  ['마음 바구니', '두 손으로 바구니를 들고 좋은 말(하트)만 담기', '#ffc2d1'],
+  ['두더지 잡기', '나타난 두더지를 손발로 빠르게 터치', '#caffbf'],
+  ['장애물 피하기', '점프·숙이기·옆으로 한 걸음!', '#ffd6a5'],
+  ['나쁜 말 자르기', '가시 구름은 자르고 하트는 남기기', '#d0b8ff'],
+  ['벽 통과하기', '다가오는 벽 구멍에 몸 모양 맞추기', '#a0c4ff'],
+  ['협동 벽 통과하기', '두 명이 함께 합체 자세로 통과 (2인)', '#cdb4db']
+];
+
+// ---------- 스타일 ----------
+(() => { const st = document.createElement('style'); st.textContent = `
+#board.guideMode .bbody { grid-template-columns: 1fr; padding: 0; } #board.guideMode #bSide { display: none; }
+.gd { position: absolute; inset: 0; padding: 3vh 3.4vw 2.6vh; display: flex; flex-direction: column; gap: 2vh; animation: gdIn .45s ease-out; }
+@keyframes gdIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.gdHead { display: flex; align-items: baseline; gap: 1.2vw; }
+.gdHead .k { font-size: 1.7vh; letter-spacing: .4em; color: var(--violet); font-family: "Courier New", monospace; }
+.gdHead h2 { margin: 0; font-size: 5.4vh; color: var(--gold); }
+.gdHead .pg { margin-left: auto; font-size: 1.8vh; color: var(--mute); }
+.gdTags { display: flex; gap: .6vw; flex-wrap: wrap; }
+.gdTags span { background: #2a2214; border: 1px solid #5b4a2a; color: var(--gold); border-radius: 99px; padding: .5vh 1vw; font-size: 2vh; font-weight: 800; }
+.gdGame { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.45fr 1fr; gap: 2.2vw; }
+.gdShow { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+.gdShow img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .8s; }
+.gdShow img.on { opacity: 1; }
+.gdShow .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4vh 1.4vw; background: linear-gradient(transparent, rgba(0,0,0,.85)); font-size: 2.6vh; font-weight: 800; color: #fff; }
+.gdShow .dots { position: absolute; top: 1.2vh; right: 1.2vw; display: flex; gap: .4vw; }
+.gdShow .dots i { width: 1vh; height: 1vh; border-radius: 50%; background: rgba(255,255,255,.35); } .gdShow .dots i.on { background: var(--gold); }
+.gdRules { display: flex; flex-direction: column; gap: 1.6vh; justify-content: center; }
+.gdRules ol { margin: 0; padding: 0; list-style: none; counter-reset: r; display: flex; flex-direction: column; gap: 1.8vh; }
+.gdRules li { counter-increment: r; position: relative; padding-left: 4.4vh; font-size: 2.9vh; line-height: 1.45; }
+.gdRules li::before { content: counter(r); position: absolute; left: 0; top: .2vh; width: 3.3vh; height: 3.3vh; border-radius: 50%; background: var(--gold); color: #1d1408; font-weight: 900; font-size: 2vh; display: grid; place-items: center; }
+.gdRules b, .gdBig b { color: var(--gold); }
+.gdCenter { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4vh; text-align: center; }
+.gdBig { font-size: 3.4vh; line-height: 1.6; }
+.gdOpen img { max-height: 46vh; max-width: 80vw; border-radius: 14px; }
+.gdFlow { display: flex; gap: 1.4vw; align-items: stretch; }
+.gdFlow .per { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 1.6vh 1.6vw; min-width: 16vw; }
+.gdFlow .per b { display: block; color: var(--gold); font-size: 2.4vh; margin-bottom: .8vh; } .gdFlow .per span { font-size: 2.5vh; line-height: 1.6; }
+table.gdT { border-collapse: collapse; font-size: 2.7vh; min-width: 56vw; }
+table.gdT th, table.gdT td { border-bottom: 1px solid var(--line); padding: 1.1vh 1.4vw; text-align: left; }
+table.gdT th { color: var(--mute); font-size: 2vh; } table.gdT td.n { text-align: right; font-weight: 900; color: var(--gold); }
+table.gdT tr.sum td { border-top: 2px solid var(--gold); font-weight: 900; }
+.gdPts { display: flex; flex-direction: column; gap: 1.1vh; font-size: 2.5vh; color: var(--silver); text-align: left; }
+.gdMo { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 1.4vw; }
+.gdMo .c { border-radius: 16px; padding: 2.4vh 1.6vw; color: #1d1a15; display: flex; flex-direction: column; gap: 1vh; animation: gdIn .5s both; }
+.gdMo .c small { font-weight: 900; opacity: .6; font-size: 1.9vh; } .gdMo .c b { font-size: 3.6vh; } .gdMo .c span { font-size: 2.5vh; line-height: 1.4; }
+.gdFrame { flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #000; }
+.gdFrame iframe { width: 100%; height: 100%; border: 0; display: block; }
+.gdRulesBig { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6vw; width: 86vw; }
+.gdRulesBig div { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 2.4vh 1.8vw; font-size: 2.8vh; line-height: 1.5; text-align: left; }
+.gdRulesBig div i { font-style: normal; font-size: 4.4vh; display: block; margin-bottom: .6vh; }
+.gdRulesBig div.warn { border-color: #7a2a38; background: #2a1418; }
+.gdUrl { font-size: 6.4vh; font-weight: 900; color: var(--gold); background: #0e0c08; border: 2px solid var(--gold); border-radius: 16px; padding: 1.6vh 2.6vw; letter-spacing: .02em; }
+.gdRow { display: flex; gap: 3vw; align-items: center; justify-content: center; }
+.gdQR { background: #fff; padding: 1vh; border-radius: 12px; } .gdQR img { width: 22vh; height: 22vh; display: block; image-rendering: pixelated; }
+.gdTimer { font-family: "Courier New", monospace; font-size: 13vh; font-weight: 900; color: var(--silver); line-height: 1; }
+.gdTimer.low { color: #ff8a8a; }
+.gdEnd { position: absolute; inset: 0; background: rgba(10,9,7,.94); display: grid; place-items: center; text-align: center; animation: gdIn .4s; z-index: 3; }
+.gdEnd b { display: block; font-size: 9vh; color: var(--gold); } .gdEnd span { font-size: 4vh; }
+table.gdPick { border-collapse: separate; border-spacing: .5vw .8vh; width: 92vw; }
+table.gdPick th { text-align: left; font-size: 2.5vh; color: var(--gold); white-space: nowrap; padding-right: .6vw; }
+table.gdPick td { background: #0e0c08; border: 1px solid var(--line); border-radius: 10px; height: 5.4vh; font-size: 2.5vh; text-align: center; outline: none; min-width: 5vw; }
+table.gdPick td:focus { border-color: var(--gold); }
+.gdCheck { display: flex; flex-direction: column; gap: 1.6vh; font-size: 2.8vh; text-align: left; }
+.gdCheck div::before { content: '☐ '; color: var(--gold); }
+.gdSeats { display: flex; gap: 1vw; justify-content: center; } .gdSeats i { width: 7vh; height: 5vh; border-radius: 8px; border: 2px dashed var(--line); display: grid; place-items: center; font-style: normal; font-size: 3vh; }
+.gdSeats i.on { border: 2px solid var(--green); background: #1c3a2c; }
+.gdSeatN { font-size: 4.4vh; font-weight: 900; } .gdSeatN b { color: var(--green); }
+.gdSmall { font-size: 2.2vh; color: var(--mute); }
+#hGuideBox .gNow { font-size: 18px; font-weight: 900; margin: 8px 0 4px; } #hGuideBox .gNote { background: #0e0c08; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; line-height: 1.6; font-size: 15px; }
+#hGuideBox .gExtra { margin-top: 8px; font-size: 14px; color: var(--mute); }
+.gjCard { max-width: 760px; margin: 6vh auto; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 4vh 3vw; }
+.gjCard h2 { margin: 0 0 1vh; color: var(--gold); } .gjBtns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 3vh; }
+.gjBtns button { font-size: 26px; padding: 18px 0; } .gjOk { font-size: 30px; font-weight: 900; color: var(--green); margin: 2vh 0; }
+`; document.head.append(st); })();
+
+// ---------- 진행자 ----------
+function guideHost(S, publish, now, online) {
+  const anchor = document.querySelector('#host main > div');
+  const box = h('div', { class: 'box', id: 'hGuideBox' },
+    h('h3', {}, '1교시 게임 설명 (누르면 7개 반 전자칠판이 함께 넘어가요 · 키보드 ← → 도 돼요)'),
+    h('div', { class: 'ctrl' }, h('button', { class: 'gold', id: 'gStart' }, '설명 시작'), h('button', { id: 'gPrev' }, '◀ 이전'), h('button', { class: 'pri', id: 'gNext' }, '다음 ▶'), h('button', { id: 'gTimer' }, '연습 타이머 다시 (10분)'), h('button', { id: 'gEnd' }, '설명 끝내기 → 대기 화면')),
+    h('div', { class: 'gNow', id: 'gNow' }), h('div', { class: 'gNote', id: 'gNote' }), h('div', { class: 'gExtra', id: 'gExtra' }));
+  anchor.prepend(box);
+  const G = () => S.guide || (S.guide = { i: 0, sub: 0, t: now() });
+  const go = (i, sub) => { const g = G(); i = Math.max(0, Math.min(GUIDE.length - 1, i)); if (i !== g.i) g.t = now(); g.i = i; g.sub = sub; S.phase = 'guide'; publish(); };
+  const next = () => { const g = G(), sl = GUIDE[g.i]; if (sl.steps && g.sub < sl.steps - 1) go(g.i, g.sub + 1); else go(g.i + 1, 0); };
+  const prev = () => { const g = G(); if (g.sub > 0) go(g.i, g.sub - 1); else go(g.i - 1, 0); };
+  $('gStart').onclick = () => { S.guide = { i: 0, sub: 0, t: now() }; S.phase = 'guide'; publish(); };
+  $('gNext').onclick = next; $('gPrev').onclick = prev;
+  $('gTimer').onclick = () => { G().t = now(); publish(); };
+  $('gEnd').onclick = () => { S.phase = 'lobby'; publish(); };
+  addEventListener('keydown', e => {
+    if (S.phase !== 'guide' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+  });
+  setInterval(() => { if (S.phase === 'guide') render(); }, 1000);
+  function render() {
+    const on = S.phase === 'guide', g = G(), sl = GUIDE[g.i];
+    $('gPrev').disabled = $('gNext').disabled = $('gEnd').disabled = !on;
+    $('gStart').textContent = on ? '처음부터' : '설명 시작';
+    $('gTimer').classList.toggle('hide', !(on && sl.id === 'practice'));
+    $('gNow').textContent = on ? `${g.i + 1} / ${GUIDE.length} · ${sl.name}` + (sl.steps ? ` (${g.sub + 1}/${sl.steps}단계)` : '') + (GUIDE[g.i + 1] && !(sl.steps && g.sub < sl.steps - 1) ? `   → 다음: ${GUIDE[g.i + 1].name}` : '') : '설명 모드가 꺼져 있어요. [설명 시작]을 누르면 전자칠판이 설명 화면으로 바뀌어요.';
+    $('gNote').textContent = on ? '진행 멘트: ' + sl.note : '';
+    $('gNote').classList.toggle('hide', !on);
+    let extra = '';
+    if (on && sl.id === 'practice') extra = '연습 남은 시간 ' + fmtTime(PRACTICE_MS - (now() - g.t));
+    if (on && sl.id === 'seat') { const cnt = seatCounts(S); extra = '대표석 준비: ' + CLS().map(c => `${c}반 ${cnt[c]}/4`).join(' · '); }
+    $('gExtra').textContent = extra;
+  }
+  return render;
+}
+function seatCounts(S) {
+  const on = new Set(S.online || []), out = {};
+  for (const c of CLS()) out[c] = 0;
+  for (const id in (S.seatOk || {})) { const c = S.seatOk[id]; if (on.has(id) && out[c] != null) out[c]++; }
+  return out;
+}
+
+// ---------- 전자칠판 ----------
+function guideBoard(main, cls, mem) {
+  const g = S.guide || { i: 0, sub: 0, t: 0 }, sl = GUIDE[g.i] || GUIDE[0];
+  const key = g.i + ':' + g.t;
+  if (mem.key !== key || !main.querySelector('.gd')) {
+    clearInterval(mem.iv); mem.key = key; mem.sub = -1;
+    main.innerHTML = ''; main.classList.remove('rankStage');
+    const root = h('div', { class: 'gd' }); main.append(root);
+    buildSlide(root, sl, cls, mem);
+  }
+  if (sl.id === 'mdex' && mem.sub !== g.sub) { mem.sub = g.sub; const f = main.querySelector('iframe'); const st = main.querySelector('.pg');
+    if (st) st.textContent = `${g.sub + 1} / ${sl.steps}단계`;
+    if (f) { try { f.contentWindow.postMessage({ guideStep: g.sub }, '*'); } catch (e) {} } }
+  if (sl.id === 'practice') {
+    const left = PRACTICE_MS - (hostNow() - g.t), t = main.querySelector('.gdTimer');
+    if (t) { t.textContent = fmtTime(left); t.classList.toggle('low', left < 60000); }
+    const end = main.querySelector('.gdEnd'); if (end) end.classList.toggle('hide', left > 0);
+  }
+  if (sl.id === 'seat') {
+    const n = seatCounts(S)[cls], el = main.querySelector('.gdSeatN');
+    if (el && el.dataset.n !== String(n)) { el.dataset.n = n; el.innerHTML = `우리 반 대표석 크롬북 <b>${n}</b> / 4 준비`;
+      main.querySelectorAll('.gdSeats i').forEach((s, k) => { s.classList.toggle('on', k < n); s.textContent = k < n ? '✓' : ''; }); }
+  }
+}
+function buildSlide(root, sl, cls, mem) {
+  const head = (k, t, pg) => h('div', { class: 'gdHead' }, h('span', { class: 'k' }, k), h('h2', {}, t), pg ? h('span', { class: 'pg' }, pg) : null);
+  const html = (tag, cl, s) => { const e = h(tag, { class: cl }); e.innerHTML = s; return e; };
+  if (sl.id === 'open') {
+    root.append(h('div', { class: 'gdCenter gdOpen' }, h('img', { src: '../assets/title.jpg', alt: '' }),
+      html('div', 'gdBig', '2학년 7개 반 · <b>6개 영역 게임</b>으로 최강반을 가려요'),
+      h('div', { class: 'gdFlow' },
+        html('div', 'per', '<b>2교시</b><span>만국기 · 달라진 그림 · 큐브</span>'),
+        html('div', 'per', '<b>3교시</b><span>신체(모션 6종) · 히든 워드</span>'),
+        html('div', 'per', '<b>4교시</b><span>머토쿠 → 최종 순위 · 시상</span>')),
+      html('div', 'gdSmall', '지금은 크롬북을 닫고 화면을 봐 주세요')));
+  } else if (sl.id === 'score') {
+    const t = h('table', { class: 'gdT' }, h('tr', {}, h('th', {}, '영역'), h('th', {}, '게임'), h('th', {}, '만점')));
+    for (const gg of GAME_LIST) t.append(h('tr', {}, h('td', {}, gg.area), h('td', {}, gg.id === 'motion' ? '모션 게임 6종' : gg.name), h('td', { class: 'n' }, gg.max + '점')));
+    t.append(h('tr', { class: 'sum' }, h('td', {}, '합계'), h('td', {}, ''), h('td', { class: 'n' }, GAME_LIST.reduce((a, b) => a + b.max, 0) + '점')));
+    root.append(head('SCORE', '점수는 이렇게 매겨요'), h('div', { class: 'gdCenter' }, h('div', { class: 'gdRow' }, t,
+      html('div', 'gdPts', '<div>🏁 게임이 끝날 때마다 <b>이번 게임 순위 → 종합 순위</b></div><div>📣 2교시 뒤 <b>중간 순위</b>, 4교시 <b>최종 순위</b></div><div>🔒 머토쿠를 하는 동안은 종합 순위가 <b>비밀</b></div><div>⚠️ 대표가 아닌 학생이 답을 말하면 <b>감점</b></div>'))));
+  } else if (sl.id === 'game') {
+    const show = h('div', { class: 'gdShow' }), dots = h('div', { class: 'dots' }), cap = h('div', { class: 'cap' });
+    sl.shots.forEach(([src], k) => { show.append(h('img', { src: GIMG(src), alt: '', class: k ? '' : 'on' })); dots.append(h('i', { class: k ? '' : 'on' })); });
+    show.append(dots, cap); cap.textContent = sl.shots[0][1];
+    let k = 0; mem.iv = setInterval(() => { k = (k + 1) % sl.shots.length;
+      show.querySelectorAll('img').forEach((im, j) => im.classList.toggle('on', j === k)); dots.querySelectorAll('i').forEach((d, j) => d.classList.toggle('on', j === k)); cap.textContent = sl.shots[k][1]; }, 3400);
+    const ol = h('ol'); sl.rules.forEach(r => ol.append(html('li', '', r)));
+    root.append(head(sl.area, sl.name), h('div', { class: 'gdTags' }, ...sl.tags.map(t => h('span', {}, t))), h('div', { class: 'gdGame' }, show, h('div', { class: 'gdRules' }, ol)));
+  } else if (sl.id === 'motion') {
+    root.append(head(sl.area, sl.name, '3교시 · 오늘은 설명만'), h('div', { class: 'gdTags' }, ...sl.tags.map(t => h('span', {}, t)), h('span', {}, '전자칠판 카메라 앞에서'), h('span', {}, '게임마다 2라운드')),
+      h('div', { class: 'gdMo' }, ...MOTION6.map(([n, d, c], i) => { const e = h('div', { class: 'c', style: `background:${c};animation-delay:${i * 0.12}s` }, h('small', {}, (i + 1) + '번'), h('b', {}, n), h('span', {}, d)); return e; })),
+      html('div', 'gdSmall', '대표가 칠판에서 2m 앞 바닥 테이프에 서서 양팔을 벌리면 시작! · 1등 반 기준 비율로 6게임 평균 × 200점'));
+  } else if (sl.id === 'mdex') {
+    root.append(head('EXAMPLE', '머토쿠 예시 사건 · 함께 풀어 봐요', '1 / ' + sl.steps + '단계'),
+      h('div', { class: 'gdFrame' }, h('iframe', { src: '../games/murdoku.html?guide&step=' + ((S.guide || {}).sub || 0), title: '머토쿠 예시' })));
+    mem.sub = (S.guide || {}).sub || 0;
+  } else if (sl.id === 'common') {
+    root.append(head('RULES', '모든 게임 공통 규칙'), h('div', { class: 'gdCenter' }, h('div', { class: 'gdRulesBig' },
+      html('div', '', '<i>💺</i>대표석에는 <b>크롬북 4대</b>. 게임마다 그 게임 대표 4명이 앉아요.'),
+      html('div', '', '<i>🔢</i>게임이 시작되기 전, 대표는 <b>학번 4자리와 이름</b>을 입력해요.'),
+      html('div', 'warn', '<i>🤫</i>대표가 아닌 학생이 <b>답을 소리 내어 말하면 감점</b>이에요!'),
+      html('div', '', '<i>📣</i>응원과 박수는 <b>마음껏!</b> 문제는 전자칠판으로 함께 봐요.'))));
+  } else if (sl.id === 'practice') {
+    root.append(head('PRACTICE', '연습 시간 · 크롬북을 열어요!'), h('div', { class: 'gdCenter' },
+      html('div', 'gdBig', '크롬북에서 아래 주소로 들어가세요'),
+      h('div', { class: 'gdRow' }, h('div', { class: 'gdUrl' }, PRACTICE_URL), h('div', { class: 'gdQR' }, h('img', { src: GIMG('qr-practice.png'), alt: '' }))),
+      h('div', { class: 'gdTimer' }, '10:00'),
+      html('div', 'gdBig', '관심 있는 게임 <b>2~3개</b>를 해 보고, <b>내가 맡고 싶은 게임</b>을 생각해 두세요')),
+      h('div', { class: 'gdEnd hide' }, html('div', '', '<b>연습 끝!</b><span>크롬북을 닫고 앞을 봐 주세요</span>')));
+  } else if (sl.id === 'pick') {
+    const KEY = 'dsy-pick-' + cls; let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+    const t = h('table', { class: 'gdPick' });
+    const rows = [['만국기', 4], ['달라진 그림', 4], ['큐브 세기', 4], ['히든 워드', 4], ['머토쿠', 4], ['신체 ①', 7], ['신체 ②', 7]];
+    for (const [n, cnt] of rows) {
+      const tr = h('tr', {}, h('th', {}, n));
+      for (let k = 0; k < 7; k++) {
+        if (k >= cnt) { tr.append(h('td', { style: 'visibility:hidden' })); continue; }
+        const id = n + k, td = h('td', { contenteditable: 'true' }); td.textContent = saved[id] || '';
+        td.oninput = () => { saved[id] = td.textContent; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
+        tr.append(td);
+      }
+      t.append(tr);
+    }
+    root.append(head('PLAYERS', cls + '반 게임 대표 정하기'), html('div', 'gdSmall', '칸을 눌러 이름을 써요 · 게임마다 대표 4명, 신체영역은 14명(1인 게임 5종 × 2명 + 2인 게임 2명 × 2라운드)'), h('div', { class: 'gdCenter' }, t));
+  } else if (sl.id === 'seat') {
+    root.append(head('SETUP', '대표석 크롬북 준비'), h('div', { class: 'gdCenter' }, h('div', { class: 'gdRow' },
+      h('div', { class: 'gdCheck' }, ...['크롬북 4대 충전 확인', '대표 입장 링크 열기', '"몇 반 대표석인가요?"에서 우리 반 누르기', '크롬북 소리 끄기', '쉬는 시간에 책상 ㄷ자 + 대표석 배치'].map(t => h('div', {}, t))),
+      h('div', { style: 'display:flex;flex-direction:column;align-items:center;gap:1.4vh' }, h('div', { class: 'gdQR' }, h('img', { src: GIMG('qr-rep.png'), alt: '' })), h('div', { class: 'gdSmall' }, REP_URL_TEXT))),
+      h('div', { class: 'gdSeatN', 'data-n': '-1' }), h('div', { class: 'gdSeats' }, h('i'), h('i'), h('i'), h('i')),
+      html('div', 'gdSmall', '학번은 지금 넣지 않아요. 게임이 시작되기 직전에 <b>그 게임 대표</b>가 입력해요.')));
+  }
+}
+
+// ---------- 대표석 크롬북 (입장 링크 화면) ----------
+function guideJoin(main, dev) {
+  let mine = 0; try { mine = +sessionStorage.getItem('dsy-seatcls') || 0; } catch (e) {}
+  const okHost = mine && (S.seatOk || {})[dev] === mine;
+  if (mine && !okHost && Date.now() - (guideJoin.sent || 0) > 3000) { guideJoin.sent = Date.now(); T.send({ k: 'seatReady', id: dev, cls: mine }); }
+  const tag = 'guide:' + mine + ':' + (okHost ? 1 : 0);
+  if (main.dataset.t === tag) return;
+  main.dataset.t = tag; main.innerHTML = '';
+  const pick = c => { try { sessionStorage.setItem('dsy-seatcls', c); } catch (e) {} guideJoin.sent = Date.now(); T.send({ k: 'seatReady', id: dev, cls: c }); main.dataset.t = ''; guideJoin(main, dev); };
+  if (!mine) {
+    const btns = h('div', { class: 'gjBtns' }, ...CLS().map(c => h('button', { class: 'gold', onclick: () => pick(c) }, c + '반')));
+    main.append(h('div', { class: 'gjCard' }, h('h2', {}, '대표석 크롬북 준비'), h('div', { class: 'mute', style: 'font-size:20px' }, '이 크롬북은 몇 반 대표석인가요?'), btns));
+  } else {
+    main.append(h('div', { class: 'gjCard' }, h('h2', {}, mine + '반 대표석'), h('div', { class: 'gjOk' }, okHost ? '✅ 준비 완료!' : '연결하는 중…'),
+      h('div', { class: 'mute', style: 'font-size:19px;line-height:1.6' }, '이 화면을 켜 둔 채로 대표석에 두세요.', h('br'), '게임이 시작되면 학번 입력 화면이 자동으로 나와요.'),
+      h('button', { style: 'margin-top:20px', onclick: () => { try { sessionStorage.removeItem('dsy-seatcls'); } catch (e) {} main.dataset.t = ''; guideJoin(main, dev); } }, '반 다시 고르기')));
+  }
+}

@@ -225,6 +225,7 @@ function runHost() {
     lastSeen[m.id] = now();
     if (m.k === 'hb') return;
     if (m.k === 'hello') { publish(); return; }
+    if (m.k === 'seatReady') { S.seatOk = S.seatOk || {}; S.seatOk[m.id] = +m.cls || 0; publish(); return; }   // 1교시: 대표석 크롬북 준비 확인
     if (m.k === 'join') {                                  // 링크 하나로 입장: 학번(4자리 2반번호)으로 반을, 자리는 비어 있는 순서대로
       const sid = String(m.sid || '').trim(), name = String(m.name || '').trim().slice(0, 12);
       S.joins = S.joins || {};
@@ -282,6 +283,7 @@ function runHost() {
   $('hEnd').onclick = () => { if (confirm('이 게임을 지금 끝낼까요?')) endGame(); };
   $('hSkip').onclick = () => { const P = PLUGINS[S.game]; if (S.phase === 'play' && P && P.host && P.host.skip) { P.host.skip(ctx); publish(); } };
   $('hLobby').onclick = () => { S.phase = 'lobby'; publish(); };
+  const guideUI = typeof guideHost === 'function' ? guideHost(S, () => publish(), now, online) : null;
   $('hRankMid').onclick = () => { S.phase = 'rank'; S.rankKind = 'mid'; S.rankStep = 0; publish(); };
   $('hRankFinal').onclick = () => { S.phase = 'rank'; S.rankKind = 'final'; S.rankStep = 0; publish(); };
   $('hRankNext').onclick = () => { if (S.phase === 'rank' && S.rankStep < EV.CLASSES) { S.rankStep++; publish(); } };
@@ -291,7 +293,8 @@ function runHost() {
 
   function renderHost() {
     const g = GAME(S.game), st = standings(S);
-    $('hPhase').textContent = { lobby: '대기 화면', ready: '게임 안내 · 대표 입장 중', play: S.paused ? '일시정지' : '게임 중', over: '게임 끝 · 점수 확정 화면', rank: (S.rankKind === 'final' ? '최종' : '중간') + ` 순위 발표 중 (${S.rankStep}/${EV.CLASSES} 공개)` }[S.phase];
+    if (guideUI) guideUI();
+    $('hPhase').textContent = { guide: '1교시 게임 설명 중', lobby: '대기 화면', ready: '게임 안내 · 대표 입장 중', play: S.paused ? '일시정지' : '게임 중', over: '게임 끝 · 점수 확정 화면', rank: (S.rankKind === 'final' ? '최종' : '중간') + ` 순위 발표 중 (${S.rankStep}/${EV.CLASSES} 공개)` }[S.phase];
     $('hRankNext').disabled = !(S.phase === 'rank' && S.rankStep < EV.CLASSES); $('hRankAll').disabled = $('hRankNext').disabled;
     $('hRankNext').textContent = S.phase === 'rank' && S.rankStep < EV.CLASSES ? `다음 공개 ▶ (${EV.CLASSES - S.rankStep}등)` : '다음 공개 ▶';
     $('hGame').textContent = g ? g.area + ' · ' + g.name : '게임을 고르세요';
@@ -517,7 +520,7 @@ function liveBars(el, myCls, mem) {
 }
 // 아래 종합 띠
 function totalFoot(el, myCls) {
-  if (!S || S.phase === 'lobby' || S.phase === 'rank' || S.phase === 'over') { el.innerHTML = ''; return; }   // 점수 확정 화면에서는 종합을 미리 보여 주지 않는다
+  if (!S || S.phase === 'lobby' || S.phase === 'rank' || S.phase === 'over' || S.phase === 'guide') { el.innerHTML = ''; return; }   // 점수 확정 화면에서는 종합을 미리 보여 주지 않는다
   if (blindNow(S)) { el.innerHTML = '<span class="lab">종합</span><span class="lock">🔒 마지막 게임! 종합 순위는 최종 발표 때 공개돼요</span>'; return; }
   const st = standings(S); if (!Object.keys(st.per).length) { el.innerHTML = '<span class="lab">종합</span><span class="lock" style="color:var(--mute)">첫 게임이 끝나면 종합 순위가 나와요</span>'; return; }
   el.innerHTML = ''; el.append(h('span', { class: 'lab' }, '종합'));
@@ -585,7 +588,7 @@ function runBoard(cls) {
   const id = 'board-' + cls;
   T.send({ k: 'hello', id }); T.heartbeat(id); setInterval(() => T.heartbeat(id), 4000);
   let mounted = '';
-  const rankMem = {}, barMem = {}, toastMem = {}, cdMem = {};
+  const rankMem = {}, barMem = {}, toastMem = {}, cdMem = {}, guideMem = {};
   const sb = $('bSnd');
   const sndUI = () => { const on = SFX.running(); sb.classList.toggle('on', on); sb.textContent = on ? '🔊 효과음' : '🔇 소리 켜기'; };
   sb.onclick = () => { SFX.unlock(); setTimeout(() => { sndUI(); SFX.extra(); }, 150); };
@@ -601,6 +604,8 @@ function runBoard(cls) {
     const main = $('bMain'), side = $('bSide');
     const key = S.phase + ':' + S.game + ':' + S.run;
     if (S.phase !== 'rank') { main.classList.remove('rankStage'); rankMem.step = undefined; rankMem.k = ''; }
+    $('board').classList.toggle('guideMode', S.phase === 'guide');
+    if (S.phase === 'guide') { $('board').classList.remove('lobbyMode', 'centerMode', 'wide'); $('bGame').textContent = '1교시 · 게임 설명'; $('bTimer').textContent = ''; $('bFoot').innerHTML = ''; side.innerHTML = ''; guideBoard(main, cls, guideMem); mounted = 'guide'; solvedOverlay(); return; }
     totalFoot($('bFoot'), cls);
     $('board').classList.toggle('wide', S.game === 'motion' && S.phase === 'play');
     if (S.phase === 'rank') {
@@ -712,6 +717,7 @@ function runJoin() {
     if (!S) return;
     const g = GAME(S.game), P = PLUGINS[S.game];
     $('rGame').textContent = g && S.phase !== 'lobby' ? g.area + ' · ' + g.name : 'DSY : THE GAME';
+    if (S.phase === 'guide') { $('login').classList.add('hide'); guideJoin($('rMain'), dev); return; }
     const open = g && ['ready', 'play'].includes(S.phase) && !(P && P.noLogin);
     $('login').classList.toggle('hide', !open);
     if (open) $('loginGame').textContent = g.name;
