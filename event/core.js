@@ -87,7 +87,7 @@ function makeTransport(dbUrl) {
     ch.onmessage = e => { const d = e.data; if (d.t === 'state') subs.state.forEach(f => f(d.s)); if (d.t === 'msg') subs.inbox.forEach(f => f(d.m)); };
     return {
       kind: 'local', ok: () => true,
-      publishState: s => ch.postMessage({ t: 'state', s }),
+      publishState: s => ch.postMessage({ t: 'state', s: params.has('fbsim') ? fbStrip(JSON.parse(JSON.stringify(s))) : s }),   // ?fbsim: Firebase처럼 빈 목록을 지워서 시험
       onState: f => subs.state.push(f),
       send: m => ch.postMessage({ t: 'msg', m }),
       onInbox: f => subs.inbox.push(f),
@@ -128,6 +128,20 @@ function makeTransport(dbUrl) {
     heartbeat(id) { put('/presence/' + id, Date.now()).catch(() => {}); },
     startHost() { fetch(base + '/inbox.json', { method: 'DELETE' }).catch(() => {}); }
   };
+}
+// Firebase는 빈 배열·빈 객체·null을 저장하지 않는다 (받는 쪽에서 사라짐). 시험용 흉내
+function fbStrip(v) {
+  if (Array.isArray(v)) { const a = v.map(fbStrip); return a.every(x => x === undefined) ? undefined : a.map(x => x === undefined ? null : x); }
+  if (v && typeof v === 'object') { const o = {}; for (const k in v) { const x = fbStrip(v[k]); if (x !== undefined) o[k] = x; } return Object.keys(o).length ? o : undefined; }
+  return v === null ? undefined : v;
+}
+// 받은 state에서 빠진 목록을 채워 넣는다 (Firebase가 빈 목록을 지우기 때문)
+function fixState(s) {
+  for (const k of ['raw', 'done', 'ded', 'reps', 'boards', 'qn', 'mvp', 'joins', 'motion']) s[k] = s[k] || {};
+  for (const k of ['feed', 'online', 'doneOrder']) s[k] = Array.isArray(s[k]) ? s[k] : (s[k] ? Object.values(s[k]) : []);
+  if (s.race) { const R = s.race; for (const k of ['wins', 'extra']) R[k] = Array.isArray(R[k]) ? R[k].filter(Boolean) : (R[k] ? Object.values(R[k]) : []); R.subs = R.subs || {}; }
+  for (const id in s.reps) { const r = s.reps[id]; if (r) { r.used = r.used || 0; r.lock = r.lock || 0; } }
+  return s;
 }
 const DB_KEY = 'devilsplan-db';
 const params = new URLSearchParams(location.search);
@@ -331,7 +345,7 @@ function runHost() {
 // =====================================================================
 let S = null, offset = 0;
 const hostNow = () => Date.now() - offset;
-function onState(f) { T.onState(s => { if (S && s.v < S.v && s.hostNow <= S.hostNow) return; offset = Date.now() - s.hostNow; S = s; f(); }); }
+function onState(f) { T.onState(s => { if (!s) return; if (S && s.v < S.v && s.hostNow <= S.hostNow) return; offset = Date.now() - s.hostNow; S = fixState(s); f(); }); }
 
 // ---------- 효과음 (전자칠판, 소리 파일 없이 직접 합성) ----------
 const SFX = (() => {
