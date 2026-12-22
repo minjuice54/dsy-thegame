@@ -723,7 +723,7 @@ $('accuseBtn').onclick = () => {
     if (Object.values(marks).filter(m => m.t === 'L').length < P.suspects.length) { flashMsg('모든 용의자를 도면에 놓아야 지목할 수 있어요', 1500); return; }
   }
   accuseSel = -1; $('accuseOk').disabled = true;
-  $('accuseNote').textContent = RACE ? '인물·증거물 위치와 범인이 모두 맞아야 정답이에요. 틀리면 20초 동안 다시 못 내요.' : mode === 'rep' ? '사건마다 한 번만 지목할 수 있어요. 신중하게!' : '틀려도 다시 생각해 볼 수 있어요.';
+  $('accuseNote').textContent = RACE ? '인물·증거물 위치와 범인이 모두 맞아야 정답이에요. 틀리면 10초 동안 다시 못 내요.' : mode === 'rep' ? '사건마다 한 번만 지목할 수 있어요. 신중하게!' : '틀려도 다시 생각해 볼 수 있어요.';
   const pk = $('accusePick'); pk.innerHTML = '';
   P.suspects.forEach((s, i) => {
     const b = document.createElement('button');
