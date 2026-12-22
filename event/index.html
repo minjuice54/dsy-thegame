@@ -174,12 +174,21 @@
   @keyframes popIn { 0% { opacity: 0; transform: rotateX(-85deg); } 60% { opacity: 1; transform: rotateX(12deg); } 100% { opacity: 1; transform: none; } }   /* 뒤로 누워 있던 칸이 젖혀지며 탁 */
   .cfTab .row.pop, .rankRow { transform-origin: 50% 100%; }
   .cfTab, .rankList { perspective: 700px; }
-  .cfTab.g1 { --cols: 9vw 7vw 7vw 3vw 9vw; } .cfTab.g2 { --cols: 9vw 7vw 9vw 8vw 9vw 6vw; }
+  .cfTab.g1 { --cols: 9vw 7vw 7vw 3vw 9vw; }
   .cfTab .rk { color: var(--silver); } .cfTab .row.top .rk, .cfTab .row.top .cl { color: var(--gold); }
   .cfTab .row.top { text-shadow: 0 0 24px rgba(243,210,127,.45); }
   .cfTab .row.me .cl { text-decoration: underline 3px var(--gold); text-underline-offset: 6px; }
   .cfTab .plus { color: #7dffa0; text-align: right; font-size: 1.6vw; }
   .cfTab.g2 .raw { font-size: 1.6vw; }
+  .cfTab.g2 { --cols: 9vw 7vw 8vw 9vw 6vw; }
+  .cfTab .swap { position: relative; }
+  .cfTab .swap .row { position: absolute; left: 0; right: 0; height: 6.2vh; padding: 0 .8vw; border-radius: 12px; transition: top .9s cubic-bezier(.5, 0, .25, 1), background .4s, opacity .4s, box-shadow .4s; }
+  .cfTab .swap .row .plus { opacity: 0; transform: translateX(-1vw); transition: opacity .25s, transform .25s; } .cfTab .swap .row .plus.on { opacity: 1; transform: none; }
+  .cfTab .swap .row.rise { background: rgba(110,231,160,.14); box-shadow: 0 0 0 2px rgba(110,231,160,.55); }
+  .cfTab .swap .row.fall { opacity: .55; }
+  .confirm { position: relative; }
+  .stamp2 { position: absolute; right: 18%; top: 18%; border: .4vw solid #ff6b5b; color: #ff6b5b; font-size: 4vw; font-weight: 900; padding: .2vh 1.4vw; letter-spacing: .1em; transform: rotate(-12deg); animation: stampIn .45s cubic-bezier(.3, 1.6, .5, 1) both; text-shadow: 0 0 20px rgba(255,107,91,.4); }
+  @keyframes stampIn { 0% { opacity: 0; transform: rotate(-12deg) scale(2.6); } 100% { opacity: 1; transform: rotate(-12deg) scale(1); } }
   .confirm .next { margin-top: 1.5vh; animation: blink 1.4s infinite; }
 
   .sndBtn { font-size: .95vw; padding: .5vh .8vw; border-radius: 999px; background: #3a1a12; border: 1px solid #a5553a; color: #ffd4c4; animation: blink 1.4s infinite; }
@@ -428,14 +437,14 @@
 
 <div id="reveal" class="hide"><div class="card"><div class="stamp" id="rvStamp">정답</div><div class="lab">THE ANSWER IS</div><div class="ans" id="rvAns"></div><div class="by" id="rvBy"></div><div class="me" id="rvMe"></div></div></div>
 
-<script src="assets/flags-data.js?v=20261222122739"></script>
-<script src="core.js?v=20261222122739"></script>
-<script src="games/word.js?v=20261222122739"></script>
-<script src="games/cube.js?v=20261222122739"></script>
-<script src="games/spot.js?v=20261222122739"></script>
-<script src="games/murdoku.js?v=20261222122739"></script>
-<script src="games/flags.js?v=20261222122739"></script>
-<script src="games/motion.js?v=20261222122739"></script>
+<script src="assets/flags-data.js?v=20261222123457"></script>
+<script src="core.js?v=20261222123457"></script>
+<script src="games/word.js?v=20261222123457"></script>
+<script src="games/cube.js?v=20261222123457"></script>
+<script src="games/spot.js?v=20261222123457"></script>
+<script src="games/murdoku.js?v=20261222123457"></script>
+<script src="games/flags.js?v=20261222123457"></script>
+<script src="games/motion.js?v=20261222123457"></script>
 <script>boot();</script>
 </body>
 </html>
