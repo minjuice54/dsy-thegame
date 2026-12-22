@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>연습하기 · DSY : THE GAME</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at top, #2b2112 0%, #0a0907 60%); color: #efe6d2;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 36px 22px 48px; }
+  img.hero { width: 100%; border-radius: 16px; box-shadow: 0 10px 50px rgba(0,0,0,.6); margin-bottom: 18px; }
+  h1 { font-size: 40px; margin: 6px 0 6px; color: #fff; text-shadow: 0 0 30px rgba(243,210,127,.5); }
+  p.lead { color: #a89b7e; margin: 0 0 26px; font-size: 17px; line-height: 1.6; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  a.card { display: block; text-decoration: none; color: inherit; background: #1a1710; border: 1px solid #3d3322; border-radius: 16px; padding: 18px 20px; transition: transform .15s, border-color .15s; }
+  a.card:hover { transform: translateY(-3px); border-color: #e2c27a; }
+  a.card .n { font-family: "Courier New", monospace; color: #e2c27a; font-size: 13px; letter-spacing: .15em; }
+  a.card b { display: block; font-size: 24px; margin: 6px 0 6px; color: #fff; }
+  a.card span { font-size: 14px; color: #c9bfa6; line-height: 1.55; }
+  a.card small { display: block; margin-top: 8px; font-size: 13px; color: #a89b7e; }
+  .note { margin-top: 26px; font-size: 14px; color: #a89b7e; line-height: 1.8; background: #14110b; border: 1px solid #3d3322; border-radius: 12px; padding: 14px 18px; }
+  .note b { color: #f3d27f; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <img class="hero" src="assets/title.jpg" alt="DSY : THE GAME">
+  <h1>게임 연습하기</h1>
+  <p class="lead">본경기 전에 게임 방법을 익혀요. 연습 점수는 반 점수에 들어가지 않아요.<br>선생님이 설명한 게임을 눌러 연습을 시작해요.</p>
+
+  <div class="grid">
+    <a class="card" href="games/flags.html?solo"><div class="n">01 · 인지영역</div><b>만국기</b><span>지나가는 국기를 외웠다가, 보기에서 앞에서 본 국기를 골라요.</span><small>연습 3라운드</small></a>
+    <a class="card" href="games/spotdiff.html?solo"><div class="n">02 · 관찰영역</div><b>달라진 그림 찾기</b><span>그림을 외운 뒤 커튼이 열리면 달라진 곳 5군데를 찾아요.</span><small>연습 2장 · 처음 열 때 몇 초 걸려요</small></a>
+    <a class="card" href="games/cube.html?solo"><div class="n">03 · 수리영역</div><b>큐브 세기</b><span>쌓인 큐브 더미를 돌려 보며 모두 몇 개인지 맞혀요.</span><small>연습 5문제</small></a>
+    <a class="card" href="games/word-solo.html"><div class="n">04 · 언어영역</div><b>히든 워드</b><span>하나씩 열리는 힌트 단어를 보고 숨은 단어를 맞혀요.</span><small>연습 2단어</small></a>
+    <a class="card" href="games/murdoku.html?solo"><div class="n">05 · 추리영역</div><b>머토쿠</b><span>단서를 읽고 용의자 자리를 찾아 범인을 밝혀요.</span><small>배우기 + 연습 2사건</small></a>
+    <a class="card" href="games/motion.html?solo"><div class="n">06 · 신체영역</div><b>모션 게임</b><span>카메라 앞에서 몸을 움직여 게임을 해요.</span><small>카메라 "허용"이 필요해요</small></a>
+  </div>
+
+  <p class="note"><b>대표가 아닌 친구도</b> 연습해 두면 응원할 때 더 재밌어요.<br>본경기 때 대표가 아닌 학생이 답을 소리 내어 말하면 <b>감점</b>이에요!</p>
+</main>
+</body>
+</html>

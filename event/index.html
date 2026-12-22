@@ -169,6 +169,8 @@
   .cfTab .cv { color: var(--gold); text-align: right; } .cfTab .tt { text-align: right; } .cfTab .tt small { font-size: .55em; color: var(--mute); }
   .cfTab .mv { font-size: 1.4vw; } .mv.up { color: #6ee7a0; } .mv.down { color: #ff7a7a; } .mv.same { color: var(--mute); }
   .confirm .mvpLine { margin-top: 2vh; }
+  .slots .lenNote { font-style: normal; font-size: clamp(13px, 1.2vw, 20px); color: var(--mute); letter-spacing: .05em; align-self: center; }
+  .slots span.appear { animation: popIn .6s cubic-bezier(.3, 1.5, .5, 1) both; transform-origin: 50% 100%; }
   .cfTab .hd:nth-child(2) { text-align: left; }
   .cfTab .row.pop { animation: popIn .6s cubic-bezier(.3, 1.5, .5, 1) both; }   /* 통! 튀며 나타나기 */
   @keyframes popIn { 0% { opacity: 0; transform: rotateX(-85deg); } 60% { opacity: 1; transform: rotateX(12deg); } 100% { opacity: 1; transform: none; } }   /* 뒤로 누워 있던 칸이 젖혀지며 탁 */
@@ -439,14 +441,14 @@
 
 <div id="reveal" class="hide"><div class="card"><div class="stamp" id="rvStamp">정답</div><div class="lab">THE ANSWER IS</div><div class="ans" id="rvAns"></div><div class="by" id="rvBy"></div><div class="me" id="rvMe"></div></div></div>
 
-<script src="assets/flags-data.js?v=20261222125302"></script>
-<script src="core.js?v=20261222125302"></script>
-<script src="games/word.js?v=20261222125302"></script>
-<script src="games/cube.js?v=20261222125302"></script>
-<script src="games/spot.js?v=20261222125302"></script>
-<script src="games/murdoku.js?v=20261222125302"></script>
-<script src="games/flags.js?v=20261222125302"></script>
-<script src="games/motion.js?v=20261222125302"></script>
+<script src="assets/flags-data.js?v=20261222131600"></script>
+<script src="core.js?v=20261222131600"></script>
+<script src="games/word.js?v=20261222131600"></script>
+<script src="games/cube.js?v=20261222131600"></script>
+<script src="games/spot.js?v=20261222131600"></script>
+<script src="games/murdoku.js?v=20261222131600"></script>
+<script src="games/flags.js?v=20261222131600"></script>
+<script src="games/motion.js?v=20261222131600"></script>
 <script>boot();</script>
 </body>
 </html>

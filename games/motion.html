@@ -1108,5 +1108,12 @@ function finish() {
 }
 }
 </script>
+<script>/* 학생 연습용(?solo): 대표 버튼은 숨기고 연습만 */
+if (new URLSearchParams(location.search).has('solo')) {
+  document.documentElement.classList.add('solo');
+  const st = document.createElement('style'); st.textContent = '.solo #reps, .solo #repBtns, .solo .modes { display: none !important; }'; document.head.append(st);
+  addEventListener('load', () => setTimeout(() => { const pb = document.querySelector('.mode[data-m="practice"]'); if (pb) pb.click(); }, 0));
+}
+</script>
 </body>
 </html>

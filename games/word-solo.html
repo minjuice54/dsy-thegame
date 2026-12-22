@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>히든 워드 연습 · DSY : THE GAME</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at top, #2b2112 0%, #0a0907 60%); color: #efe6d2;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; padding: 12px 22px; border-bottom: 1px solid #3d3322; }
+  header .brand { font-family: "Courier New", monospace; letter-spacing: .4em; color: #e2c27a; font-size: 13px; }
+  header h1 { margin: 0; font-size: 20px; } header a { margin-left: auto; color: #a89b7e; font-size: 14px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 22px; display: grid; grid-template-columns: 1fr 340px; gap: 22px; }
+  .no { font-family: "Courier New", monospace; color: #a89b7e; letter-spacing: .1em; }
+  .slots { display: flex; gap: 10px; min-height: 64px; margin: 14px 0 18px; align-items: center; }
+  .slots span { width: 60px; height: 60px; border: 2px solid #c99a3c; border-radius: 10px; display: grid; place-items: center; font-size: 30px; font-weight: 900; color: #f3d27f; animation: pop .5s cubic-bezier(.3,1.5,.5,1) both; transform-origin: 50% 100%; }
+  .slots em { font-style: normal; color: #a89b7e; }
+  @keyframes pop { 0% { opacity: 0; transform: rotateX(-85deg); } 60% { opacity: 1; transform: rotateX(12deg); } 100% { transform: none; } }
+  .hints { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .hint { display: flex; gap: 12px; align-items: center; background: #1a1710; border: 1px solid #3d3322; border-radius: 12px; padding: 12px 16px; font-size: 22px; font-weight: 800; color: #5a5040; }
+  .hint b { font-family: "Courier New", monospace; color: #a89b7e; font-size: 16px; width: 20px; }
+  .hint.open { color: #fff; border-color: #8a6a2f; } .hint.new { animation: pop .5s cubic-bezier(.3,1.5,.5,1); }
+  .panel { background: #1a1710; border: 1px solid #3d3322; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; align-self: start; }
+  .pts { font-size: 15px; color: #a89b7e; } .pts b { color: #f3d27f; font-size: 26px; }
+  .timer { font-size: 15px; color: #a89b7e; } .bar { height: 6px; background: #2a2418; border-radius: 4px; overflow: hidden; } .bar i { display: block; height: 100%; background: #c99a3c; transition: width .25s linear; }
+  .chances { display: flex; gap: 6px; align-items: center; font-size: 14px; color: #a89b7e; } .chances i { width: 14px; height: 14px; border-radius: 50%; background: #f3d27f; } .chances i.used { background: #3d3322; }
+  input { font: inherit; font-size: 24px; padding: 12px 14px; border-radius: 10px; border: 2px solid #3d3322; background: #0f0d09; color: #fff; }
+  input:focus { outline: none; border-color: #c99a3c; }
+  button { font: inherit; font-weight: 800; font-size: 18px; padding: 12px; border-radius: 10px; border: 1px solid #3d3322; background: #2a2418; color: #efe6d2; cursor: pointer; }
+  button.pri { background: linear-gradient(180deg, #f3d27f, #c99a3c); color: #1a1208; border: 0; }
+  button:disabled { opacity: .45; cursor: default; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .msg { min-height: 48px; font-size: 16px; line-height: 1.5; } .msg b { color: #f3d27f; } .msg.bad { color: #ffb4b4; }
+  .card { max-width: 620px; margin: 60px auto; background: #1a1710; border: 1px solid #3d3322; border-radius: 18px; padding: 30px; text-align: center; }
+  .card h2 { font-size: 34px; margin: 0 0 10px; color: #f3d27f; } .card p { color: #c9bfa6; line-height: 1.7; font-size: 17px; }
+  .hide { display: none !important; }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><span class="brand">HIDDEN WORD</span><h1>언어영역 · 히든 워드 연습</h1><a href="../practice.html">← 연습 목록</a></header>
+
+<div class="card" id="intro">
+  <h2>히든 워드</h2>
+  <p>힌트 단어가 하나씩 열려요. 힌트를 보고 <b>숨은 단어</b>를 맞혀요.<br>
+  힌트마다 기회 2번, 틀리면 5초 뒤에 다시 쓸 수 있어요.<br>
+  빨리 맞힐수록 점수가 커요 (1번째 힌트 7점 → 7번째 힌트 1점).<br>
+  글자 수 칸은 <b>4번째 힌트</b>부터 나와요. 띄어쓰기는 상관없어요.</p>
+  <button class="pri" id="go" style="width:220px">연습 시작 (2단어)</button>
+</div>
+
+<main id="game" class="hide">
+  <section>
+    <div class="no" id="no"></div>
+    <div class="slots" id="slots"></div>
+    <div class="hints" id="hints"></div>
+  </section>
+  <aside class="panel">
+    <div class="pts">지금 맞히면 <b id="pts">7</b>점 · 내 점수 <b id="total">0</b></div>
+    <div class="timer" id="timer"></div><div class="bar"><i id="bar"></i></div>
+    <div class="chances" id="chances"></div>
+    <input id="ans" maxlength="20" placeholder="정답 단어" autocomplete="off">
+    <div class="row"><button class="pri" id="send">제출</button><button id="next">다음 힌트</button></div>
+    <div class="msg" id="msg"></div>
+  </aside>
+</main>
+
+<div class="card hide" id="end">
+  <h2>연습 끝!</h2>
+  <p id="endTxt"></p>
+  <button class="pri" id="again" style="width:220px">한 번 더</button>
+</div>
+
+<script>
+'use strict';
+const WORDS = [
+  { answer: '열쇠', hints: ['꾸러미', '해결', '현관', '분실', '금고', '돌리기', '자물쇠'] },
+  { answer: '우산', hints: ['비닐', '접이식', '양산', '장마', '우비', '펼치기', '빗방울'] }
+];
+const HINT_SEC = 25, TRIES = 2, LOCK_SEC = 5, LEN_FROM = 3;
+const $ = id => document.getElementById(id);
+const norm = s => String(s || '').normalize('NFC').replace(/\s+/g, '');
+let wi = 0, hi = 0, used = 0, lockUntil = 0, hintEnd = 0, total = 0, done = false, results = [];
+
+function start() { wi = 0; total = 0; results = []; $('intro').classList.add('hide'); $('end').classList.add('hide'); $('game').classList.remove('hide'); openWord(); }
+function openWord() { hi = 0; done = false; drawHints(true); openHint(); }
+function openHint() { used = 0; lockUntil = 0; hintEnd = Date.now() + HINT_SEC * 1000; draw(true); $('ans').focus(); }
+function nextHint() {
+  if (done) return;
+  if (hi < 6) { hi++; drawHints(false, hi); openHint(); }
+  else finish(false);
+}
+function finish(ok) {
+  done = true; const w = WORDS[wi], p = ok ? 7 - hi : 0; total += p; results.push(p);
+  $('msg').className = 'msg'; $('msg').innerHTML = ok ? `<b>정답!</b> ${hi + 1}번째 힌트에서 맞혀 <b>+${p}점</b>` : `아쉬워요. 정답은 <b>${w.answer}</b>`;
+  drawHints(false); drawSlots(true); draw(false);
+  setTimeout(() => { wi++; if (wi < WORDS.length) openWord(); else end(); }, 3500);
+}
+function end() {
+  $('game').classList.add('hide'); $('end').classList.remove('hide');
+  $('endTxt').innerHTML = `2단어 합계 <b>${total}점</b> (최고 14점)<br>` + results.map((p, i) => `${WORDS[i].answer}: ${p ? p + '점' : '못 맞힘'}`).join(' · ');
+}
+function drawHints(fresh, newOne) {
+  const w = WORDS[wi], box = $('hints'); box.innerHTML = '';
+  w.hints.forEach((t, i) => { const open = done || i <= hi; const d = document.createElement('div');
+    d.className = 'hint' + (open ? ' open' : '') + (i === newOne ? ' new' : ''); d.innerHTML = '<b></b><span></span>';
+    d.firstChild.textContent = i + 1; d.lastChild.textContent = open ? t : '? ? ?'; box.append(d); });
+  drawSlots(false);
+}
+function drawSlots(show) {
+  const box = $('slots'), chars = [...norm(WORDS[wi].answer)]; box.innerHTML = '';
+  if (!show && hi < LEN_FROM) { const e = document.createElement('em'); e.textContent = '글자 수는 4번째 힌트부터 공개돼요'; box.append(e); return; }
+  chars.forEach(c => { const s = document.createElement('span'); s.textContent = show ? c : ''; box.append(s); });
+}
+function draw(resetMsg) {
+  $('no').textContent = `단어 ${wi + 1} / ${WORDS.length} · 힌트 ${hi + 1} / 7`;
+  $('pts').textContent = 7 - hi; $('total').textContent = total;
+  $('chances').innerHTML = '<span>이번 힌트 기회</span>' + Array.from({ length: TRIES }, (_, i) => `<i class="${i < used ? 'used' : ''}"></i>`).join('');
+  if (resetMsg) { $('msg').className = 'msg'; $('msg').textContent = hi === 0 ? '첫 힌트예요. 떠오르는 단어를 써 보세요!' : '새 힌트가 열렸어요.'; }
+}
+function tick() {
+  if ($('game').classList.contains('hide')) return;
+  const now = Date.now(), left = Math.max(0, hintEnd - now), lock = Math.max(0, lockUntil - now);
+  const can = !done && used < TRIES && lock === 0;
+  $('send').disabled = !can; $('ans').disabled = !can; $('next').disabled = done;
+  $('timer').textContent = done ? '' : `다음 힌트까지 ${Math.ceil(left / 1000)}초`;
+  $('bar').style.width = done ? '0%' : (left / (HINT_SEC * 1000) * 100) + '%';
+  if (!done && lock > 0) { $('msg').className = 'msg bad'; $('msg').textContent = `아직 아니에요! ${Math.ceil(lock / 1000)}초 뒤에 다시 쓸 수 있어요.`; $('msg').dataset.k = 'lock'; }
+  else if (!done && $('msg').dataset.k === 'lock') { $('msg').className = 'msg'; $('msg').textContent = '기회가 1번 남았어요. 다시 써 보세요!'; $('msg').dataset.k = ''; }
+  else if (!done && used >= TRIES && $('msg').dataset.k !== 'used') { $('msg').className = 'msg'; $('msg').textContent = '이번 힌트의 기회를 다 썼어요. 다음 힌트를 기다려요.'; $('msg').dataset.k = 'used'; }
+  if (!done && left === 0) nextHint();
+}
+function send() {
+  const v = $('ans').value.trim(); if (!v || done || used >= TRIES || Date.now() < lockUntil) return;
+  $('ans').value = ''; $('msg').dataset.k = '';
+  if (norm(v) === norm(WORDS[wi].answer)) { finish(true); return; }
+  used++; if (used < TRIES) lockUntil = Date.now() + LOCK_SEC * 1000;
+  draw(false);
+}
+$('go').onclick = start; $('again').onclick = start;
+$('send').onclick = send; $('next').onclick = nextHint;
+$('ans').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) send(); });
+setInterval(tick, 200);
+</script>
+</body>
+</html>

@@ -129,6 +129,7 @@
   #host .log { max-height: 300px; overflow: auto; font-size: 14px; line-height: 1.6; }
   #host .log .ok { color: #8fe0ad; } #host .log .no { color: #f0a0a0; } #host .log .ps { color: var(--mute); }
   #host label { display: inline-flex; gap: 6px; align-items: center; font-weight: 700; }
+  .slots .lenNote { font-style: normal; font-size: 16px; color: #9a8f78; align-self: center; }
 </style>
 </head>
 <body>
@@ -488,7 +489,8 @@ function drawHints(box, slots) {
   }
   slots.innerHTML = '';
   const show = S.phase === 'reveal' && S.reveal;
-  if (S.showLen || show) {
+  if (!show && S.showLen && S.hintIdx < 3) { const e = document.createElement('em'); e.className = 'lenNote'; e.textContent = '글자 수는 4번째 힌트부터 공개돼요'; slots.append(e); }
+  else if (S.showLen || show) {
     const chars = show ? [...norm(S.reveal.answer)] : Array(S.len).fill('');
     slots.classList.toggle('open', !!show);
     chars.forEach(ch => { const s = document.createElement('span'); s.textContent = ch; slots.append(s); });

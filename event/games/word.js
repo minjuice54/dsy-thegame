@@ -40,10 +40,12 @@ function hintCards(box, R, fresh) {
       h('span', { class: 'no' }, String(i + 1)), h('span', { class: 'w' }, open ? w.hints[i] : '? ? ?')));
   }
 }
+const LEN_FROM = 3;                         // 글자 수 칸은 4번째 힌트부터 (앞 힌트에서는 자유롭게 떠올리도록)
 function slots(box, R) {
   const w = WORDS[R.idx] || WORDS[0], chars = [...norm(w.answer)], show = !!R.revealUntil;
   box.innerHTML = ''; box.classList.toggle('open', show);
-  chars.forEach(ch => box.append(h('span', {}, show ? ch : '')));
+  if (!show && R.step < LEN_FROM) { box.append(h('em', { class: 'lenNote' }, '글자 수는 4번째 힌트부터 공개돼요')); return; }
+  chars.forEach(ch => box.append(h('span', { class: !show && R.step === LEN_FROM ? 'appear' : '' }, show ? ch : '')));
 }
 
 PLUGINS.word = {
