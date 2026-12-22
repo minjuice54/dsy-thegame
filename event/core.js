@@ -494,7 +494,8 @@ function runBoard(cls) {
   function draw() {
     if (!S) return;
     const g = GAME(S.game), P = PLUGINS[S.game];
-    $('bGame').textContent = g ? g.area + ' · ' + g.name : 'DSY : THE GAME';
+    $('bGame').textContent = g && S.phase !== 'lobby' ? g.area + ' · ' + g.name : (S.phase === 'rank' ? (S.rankKind === 'final' ? '최종 순위 발표' : '중간 순위 발표') : '최강반을 가려라');
+    $('board').classList.toggle('lobbyMode', S.phase === 'lobby' || !g && S.phase !== 'rank');
     $('bTimer').textContent = S.phase === 'play' && S.gameEnd ? (S.paused ? '일시정지' : fmtTime(S.gameEnd - hostNow())) : '';
     const main = $('bMain'), side = $('bSide');
     const key = S.phase + ':' + S.game + ':' + S.run;
