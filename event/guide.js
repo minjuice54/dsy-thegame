@@ -26,8 +26,14 @@ const GUIDE = [
     rules: ['쌓인 큐브를 <b>돌려 보며</b> 모두 몇 개인지 세요.', '숫자를 넣고 제출! 기회 2번, 틀리면 10초 기다려요.', '먼저 맞힌 세 반이 <b>3·2·1점</b>을 받아요.', '3등이 나오면 정답 공개 → 다음 문제 3·2·1!'],
     shots: [['cube1.webp', '① 큐브를 끌어서 돌려 보기'], ['cube2.webp', '② 개수를 넣고 제출'], ['cube3.webp', '③ 정답 공개'], ['cube4.webp', '④ 다음 문제 카운트다운']],
     note: '뒤에 숨은 큐브까지 세야 해요. 찍으면 기회만 날아가요.' },
-  { id: 'motion', g: 'motion', name: '모션 게임 6종', area: '신체영역', tags: ['대표 14명', '반별 합산', '200점'],
-    note: '신체영역은 3교시에 전자칠판 카메라 앞에서 해요. 오늘은 설명만 하고 연습은 하지 않아요. 대표가 칠판 앞 2m 테이프에 서서 양팔을 벌리면 시작돼요.' },
+  { id: 'game', g: 'motion', name: '모션 게임 6종', area: '신체영역', tags: ['대표 14명', '반별 합산', '200점', '3교시 · 오늘은 설명만'],
+    rules: ['전자칠판 <b>카메라 앞에서 몸으로</b> 하는 게임 6가지예요.', '게임마다 <b>2라운드</b>, 라운드마다 다른 대표가 나와요. (협동 벽은 2명씩)', '마음 바구니 → 두더지 잡기 → 장애물 피하기 → 나쁜 말 자르기 → 벽 통과하기 → 협동 벽 통과하기', '게임마다 점수가 자동으로 올라가요. 6게임 모두 합쳐 200점 만점!'],
+    shots: [['motion1.webp', '① 마음 바구니 · 좋은 말 하트만 담기'], ['motion2.webp', '② 두더지 잡기 · 손발로 터치'], ['motion3.webp', '③ 장애물 피하기 · 점프! 숙이기!'], ['motion4.webp', '④ 나쁜 말 자르기 · 하트는 남기기'], ['motion5.webp', '⑤ 벽 통과하기 · 구멍 모양대로 자세'], ['motion6.webp', '⑥ 협동 벽 통과하기 · 두 명 합체 자세']],
+    note: '신체영역은 3교시에 전자칠판 카메라 앞에서 해요. 오늘은 화면만 보고 연습은 하지 않아요. 화면 속 막대 사람이 바로 대표 학생의 몸이에요.' },
+  { id: 'game', g: 'calib', name: '모션 게임 시작 자세', area: '신체영역', tags: ['가장 중요!', '양팔 벌리고 가만히'],
+    rules: ['칠판에서 <b>2m 앞 바닥 테이프</b> 위에 서요.', '<b>양팔을 옆으로 쭉 벌리고 가만히!</b> 카메라가 자동으로 확대돼 윤곽선에 맞춰져요.', '초록 막대가 다 찰 때까지(<b>약 2초</b>) 그대로 → 3·2·1 시작!', '발이 잘려 보여도 <b>뒤로 가지 마세요.</b> 다른 학생은 팔을 벌리지 말고 앉아 있어요.'],
+    shots: [['calib1.webp', '① 양팔을 벌리면 화면이 윤곽선에 맞춰져요'], ['calib2.webp', '② 몸 크기 재는 중 · 그대로 있어요'], ['calib3.webp', '③ 3·2·1 시작!']],
+    note: '카메라가 양팔을 벌린 사람을 대표로 알아보고 화면을 자동으로 확대해요. 대표가 움직이거나 다른 학생이 팔을 벌리면 처음부터 다시 맞춰요. 가만히 서 있는 게 가장 중요해요.' },
   { id: 'game', g: 'word', name: '히든 워드', area: '언어영역', tags: ['대표 4명', '선착순 1등 반', '100점'],
     rules: ['숨은 단어 하나를 맞혀요. 힌트 단어가 <b>90초마다 하나씩</b>, 최대 7개 열려요.', '글자 수 칸은 <b>4번째 힌트부터</b> 보여요.', '힌트마다 기회 2번, 틀리면 5초 기다려요.', '1등 반만 점수! 빨리 맞힐수록 높아요. (첫 힌트 7점 → 마지막 1점)'],
     shots: [['word1.webp', '① 첫 번째 힌트'], ['word2.webp', '② 힌트가 하나씩 더 열려요'], ['word3.webp', '③ 정답 공개']],
@@ -51,7 +57,7 @@ const AREAS6 = [
   ['인지영역', '만국기', '스쳐 가는 국기를 외워서 골라라!', 'flags1.webp', '2교시'],
   ['관찰영역', '달라진 그림 찾기', '커튼이 열리면 달라진 5곳을 찾아라!', 'spot1.webp', '2교시'],
   ['수리영역', '큐브 세기', '숨은 큐브까지 몇 개인지 세어라!', 'cube1.webp', '2교시'],
-  ['신체영역', '모션 게임 6종', '카메라 앞에서 몸으로 대결하라!', '', '3교시', '🕺'],
+  ['신체영역', '모션 게임 6종', '카메라 앞에서 몸으로 대결하라!', 'motion6.webp', '3교시'],
   ['언어영역', '히든 워드', '하나씩 열리는 힌트로 숨은 단어를 맞혀라!', 'word1.webp', '3교시'],
   ['추리영역', '머토쿠', '단서를 모아 범인을 지목하라!', 'murdoku1.webp', '4교시']
 ];
@@ -75,7 +81,7 @@ const MOTION6 = [
 .gdHead .pg { margin-left: auto; font-size: 1.8vh; color: var(--mute); }
 .gdTags { display: flex; gap: .6vw; flex-wrap: wrap; }
 .gdTags span { background: #2a2214; border: 1px solid #5b4a2a; color: var(--gold); border-radius: 99px; padding: .5vh 1vw; font-size: 2vh; font-weight: 800; }
-.gdGame { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.45fr 1fr; gap: 2.2vw; }
+.gdGame { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.9fr 1fr; gap: 2vw; }
 .gdShow { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #000; }
 .gdShow img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .8s; }
 .gdShow img.on { opacity: 1; }
@@ -84,7 +90,7 @@ const MOTION6 = [
 .gdShow .dots i { width: 1vh; height: 1vh; border-radius: 50%; background: rgba(255,255,255,.35); } .gdShow .dots i.on { background: var(--gold); }
 .gdRules { display: flex; flex-direction: column; gap: 1.6vh; justify-content: center; }
 .gdRules ol { margin: 0; padding: 0; list-style: none; counter-reset: r; display: flex; flex-direction: column; gap: 1.8vh; }
-.gdRules li { counter-increment: r; position: relative; padding-left: 4.4vh; font-size: 2.9vh; line-height: 1.45; }
+.gdRules li { counter-increment: r; position: relative; padding-left: 4.4vh; font-size: 2.6vh; line-height: 1.45; }
 .gdRules li::before { content: counter(r); position: absolute; left: 0; top: .2vh; width: 3.3vh; height: 3.3vh; border-radius: 50%; background: var(--gold); color: #1d1408; font-weight: 900; font-size: 2vh; display: grid; place-items: center; }
 .gdRules b, .gdBig b { color: var(--gold); }
 .gdCenter { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4vh; text-align: center; }
