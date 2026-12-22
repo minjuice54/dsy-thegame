@@ -187,6 +187,8 @@
   .cfTab .swap .row.rise { background: rgba(110,231,160,.14); box-shadow: 0 0 0 2px rgba(110,231,160,.55); }
   .cfTab .swap .row.fall { opacity: .55; }
   .confirm { position: relative; }
+  .cfTab .swap .row.flash { animation: goldFlash 1.2s ease-out; }
+  @keyframes goldFlash { 0% { box-shadow: 0 0 0 2px rgba(243,210,127,.4); } 30% { box-shadow: 0 0 0 3px var(--gold), 0 0 50px rgba(243,210,127,.8); background: rgba(243,210,127,.25); } 100% { box-shadow: 0 0 0 2px rgba(110,231,160,.55); } }
   .stamp2 { position: absolute; right: 18%; top: 18%; border: .4vw solid #ff6b5b; color: #ff6b5b; font-size: 4vw; font-weight: 900; padding: .2vh 1.4vw; letter-spacing: .1em; transform: rotate(-12deg); animation: stampIn .45s cubic-bezier(.3, 1.6, .5, 1) both; text-shadow: 0 0 20px rgba(255,107,91,.4); }
   @keyframes stampIn { 0% { opacity: 0; transform: rotate(-12deg) scale(2.6); } 100% { opacity: 1; transform: rotate(-12deg) scale(1); } }
   .confirm .next { margin-top: 1.5vh; animation: blink 1.4s infinite; }
@@ -437,14 +439,14 @@
 
 <div id="reveal" class="hide"><div class="card"><div class="stamp" id="rvStamp">정답</div><div class="lab">THE ANSWER IS</div><div class="ans" id="rvAns"></div><div class="by" id="rvBy"></div><div class="me" id="rvMe"></div></div></div>
 
-<script src="assets/flags-data.js?v=20261222123457"></script>
-<script src="core.js?v=20261222123457"></script>
-<script src="games/word.js?v=20261222123457"></script>
-<script src="games/cube.js?v=20261222123457"></script>
-<script src="games/spot.js?v=20261222123457"></script>
-<script src="games/murdoku.js?v=20261222123457"></script>
-<script src="games/flags.js?v=20261222123457"></script>
-<script src="games/motion.js?v=20261222123457"></script>
+<script src="assets/flags-data.js?v=20261222124239"></script>
+<script src="core.js?v=20261222124239"></script>
+<script src="games/word.js?v=20261222124239"></script>
+<script src="games/cube.js?v=20261222124239"></script>
+<script src="games/spot.js?v=20261222124239"></script>
+<script src="games/murdoku.js?v=20261222124239"></script>
+<script src="games/flags.js?v=20261222124239"></script>
+<script src="games/motion.js?v=20261222124239"></script>
 <script>boot();</script>
 </body>
 </html>

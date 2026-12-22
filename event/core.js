@@ -474,12 +474,12 @@ function confirmScreen(el, cls) {
         if (!first) { const m = r.querySelector('.mv'); m.textContent = dr > 0 ? '▲' + dr : dr < 0 ? '▼' + -dr : '–'; m.className = 'mv ' + (dr > 0 ? 'up' : dr < 0 ? 'down' : 'same');
           r.classList.toggle('rise', dr > 0); r.classList.toggle('fall', dr < 0); } });
     }, T2);
-    // 1등이 바뀌면 역전!
+    // 1등이 바뀌면: 새 1등 줄만 금빛으로 한 번 반짝 + 딩 (도장·꽃가루는 최종 발표에만)
     setTimeout(() => {
       if (!swap.isConnected) return;
-      if (!first && no[0] !== po[0] && now.rank[no[0]] === 1) { box2.append(h('div', { class: 'stamp2' }, '역전!')); SFX.fanfare(); confetti(80); }
+      if (!first && no[0] !== po[0] && now.rank[no[0]] === 1) { R[no[0]].classList.add('flash'); SFX.win(1); }
       else SFX.hit();
-    }, T2 + 1100);
+    }, T2 + 1000);
   }, CONFIRM_STAGE_MS);
 }
 // 이번 게임 실시간 막대 (원점수)
