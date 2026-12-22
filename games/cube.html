@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수리영역 · 큐브 세기</title>
+<style>
+  :root { --bg: #040a1c; --neon: #3ee8ff; --neon2: #7b8cff; --ink: #e8f7ff; --dim: #8aa3c7; --hot: #ffcc33; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { display: block; touch-action: none; }
+  .hide { display: none !important; }
+  header { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px; pointer-events: none; }
+  header .t { font-size: 22px; font-weight: 800; letter-spacing: .02em; text-shadow: 0 0 14px rgba(62,232,255,.6); }
+  header .t small { display: block; font-size: 14px; color: var(--dim); font-weight: 600; letter-spacing: .08em; }
+  header .q { font-size: 22px; font-weight: 800; color: var(--neon); }
+  #timer { position: fixed; top: 64px; left: 24px; right: 24px; height: 8px; border-radius: 8px; background: rgba(62,232,255,.15); overflow: hidden; }
+  #timer i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--neon), var(--neon2)); box-shadow: 0 0 12px var(--neon); }
+  #timer.low i { background: #ff4d6d; box-shadow: 0 0 12px #ff4d6d; }
+  #pad { position: fixed; right: 24px; bottom: 24px; width: min(330px, 42vw); background: rgba(8,18,46,.82); border: 1px solid rgba(62,232,255,.35);
+    border-radius: 20px; padding: 16px; box-shadow: 0 0 30px rgba(62,232,255,.15); }
+  #pad .ask { font-size: 18px; color: var(--dim); margin-bottom: 8px; }
+  #disp { height: 76px; border-radius: 12px; background: #020615; border: 1px solid rgba(62,232,255,.4); font-size: 52px; font-weight: 900;
+    text-align: right; padding: 0 16px; line-height: 76px; color: var(--neon); text-shadow: 0 0 16px rgba(62,232,255,.7); margin-bottom: 12px; }
+  #keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #keys button { font: inherit; font-size: 30px; font-weight: 800; height: 60px; border-radius: 12px; border: 1px solid rgba(62,232,255,.35);
+    background: rgba(62,232,255,.08); color: var(--ink); cursor: pointer; }
+  #keys button:active { background: rgba(62,232,255,.3); }
+  #keys .del { font-size: 20px; }
+  #submit { margin-top: 10px; width: 100%; font: inherit; font-size: 26px; font-weight: 900; height: 64px; border: 0; border-radius: 14px; cursor: pointer;
+    background: linear-gradient(90deg, var(--neon), var(--neon2)); color: #031027; }
+  #hint { position: fixed; left: 24px; bottom: 24px; font-size: 16px; color: var(--dim); max-width: 40vw; line-height: 1.5; pointer-events: none; }
+  .panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(720px, 92vw); text-align: center;
+    background: rgba(6,14,38,.92); border: 1px solid rgba(62,232,255,.4); border-radius: 26px; padding: 36px 40px; box-shadow: 0 0 60px rgba(62,232,255,.18); }
+  .panel h1 { margin: 0; font-size: 44px; text-shadow: 0 0 18px rgba(62,232,255,.6); }
+  .panel .sub { color: var(--dim); font-size: 15px; letter-spacing: .2em; margin-top: 6px; }
+  .panel p { font-size: 19px; line-height: 1.6; color: #c8dcf0; margin: 18px 0 0; }
+  .panel .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
+  .panel button { font: inherit; font-size: 22px; font-weight: 800; padding: 16px 22px; border-radius: 14px; cursor: pointer;
+    border: 1px solid rgba(62,232,255,.5); background: rgba(62,232,255,.1); color: var(--ink); min-width: 120px; }
+  .panel button.main { background: linear-gradient(90deg, var(--neon), var(--neon2)); color: #031027; border: 0; }
+  #flash { opacity: 0; position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: 54px; font-weight: 900; pointer-events: none; white-space: nowrap;
+    text-shadow: 0 0 24px rgba(62,232,255,.8); }
+  #list { margin-top: 16px; font-size: 18px; color: #c8dcf0; line-height: 1.8; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<header class="hide" id="hud">
+  <div class="t">큐브 세기<small>수리영역</small></div>
+  <div class="q" id="qn"></div>
+</header>
+<div id="timer" class="hide"><i id="bar"></i></div>
+<div id="hint" class="hide">끌어서 돌려볼 수 있어요. 위에 쌓인 큐브 아래에는 반드시 받쳐주는 큐브가 있어요.</div>
+<div id="pad" class="hide">
+  <div class="ask">큐브는 모두 몇 개일까요?</div>
+  <div id="disp"></div>
+  <div id="keys"></div>
+  <button id="submit">제출</button>
+</div>
+<div id="flash"></div>
+
+<div class="panel" id="start">
+  <h1>큐브 세기</h1>
+  <div class="sub">수리영역 · DSY : THE GAME</div>
+  <p>빙글빙글 도는 큐브 더미를 보고 큐브가 모두 몇 개인지 맞혀요.<br>문제 5개, 문제마다 40초. 맞히면 100점, 빨리 맞힐수록 속도 보너스가 최대 25점 더 붙어요.</p>
+  <div class="row" id="reps"></div>
+  <div class="row"><button id="practice">연습 모드</button></div>
+</div>
+
+<div class="panel hide" id="end">
+  <h1 id="endTitle">모든 문제 제출 완료!</h1>
+  <p id="endText">수고했어요. 결과는 반 평균으로만 발표돼요.</p>
+  <div id="list"></div>
+  <div class="row"><button class="main" id="home">처음으로</button></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+{
+const $ = id => document.getElementById(id);
+const SEED = 20261215;            // 행사용 고정 씨앗값: 같은 번호 대표는 7개 반 모두 같은 문제
+const N_Q = 5, LIMIT = 40;
+const LEVELS = [                  // 문제별 난이도: 바닥 크기, 최대 높이, 큐브 수
+  { n: 3, h: 3, total: 12 }, { n: 4, h: 3, total: 16 }, { n: 4, h: 4, total: 21 },
+  { n: 5, h: 4, total: 26 }, { n: 5, h: 5, total: 31 }
+];
+const PRACTICE = [                // 연습 모드: 바닥 2×2부터 3×3까지만
+  { n: 2, h: 2, total: 5 }, { n: 2, h: 3, total: 7 }, { n: 3, h: 2, total: 10 },
+  { n: 3, h: 3, total: 13 }, { n: 3, h: 3, total: 15 }
+];
+const BASE = 100, SPEED = 25;     // 정답 100점 + 속도 보너스 최대 25점 (한 문제 더 맞히는 게 속도보다 항상 중요)
+
+// ---------- 문제 만들기 (씨앗값이 같으면 항상 같은 문제) ----------
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function makeProblem(seed, lv) {
+  const r = rng(seed), { n, h } = lv;
+  const H = Array.from({ length: n }, () => Array(n).fill(0));
+  const target = lv.total + (n <= 2 ? Math.floor(r() * 3) - 1 : Math.floor(r() * 5) - 2);
+  // 가운데를 높게: 안쪽 기둥이 가려지도록
+  let count = 0, guard = 0;
+  while (count < target && guard++ < 5000) {
+    const x = Math.floor(r() * n), z = Math.floor(r() * n);
+    const center = 1 - (Math.abs(x - (n - 1) / 2) + Math.abs(z - (n - 1) / 2)) / n;
+    const cap = n <= 2 ? h : Math.max(1, Math.round(h * (0.45 + 0.55 * center)));
+    if (H[x][z] < cap && r() < 0.35 + 0.65 * center) { H[x][z]++; count++; }
+  }
+  // 빈칸 하나 이상 남기기 (모양이 단조롭지 않게)
+  let empty = 0; for (const row of H) for (const v of row) if (!v) empty++;
+  if (!empty && n > 2) { const cx = r() < 0.5 ? 0 : n - 1, cz = r() < 0.5 ? 0 : n - 1; count -= H[cx][cz]; H[cx][cz] = 0; }
+  return { H, n, total: count };
+}
+
+// ---------- 3D 무대 ----------
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x040a1c);
+scene.fog = new THREE.Fog(0x040a1c, 18, 40);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+scene.add(new THREE.HemisphereLight(0xbfefff, 0x0a1030, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(6, 12, 8); scene.add(sun);
+const floor = new THREE.GridHelper(30, 30, 0x1d6f9a, 0x123059); floor.position.y = -0.001; scene.add(floor);
+const glow = new THREE.Mesh(new THREE.CircleGeometry(5, 48), new THREE.MeshBasicMaterial({ color: 0x0b3a6b, transparent: true, opacity: 0.55 }));
+glow.rotation.x = -Math.PI / 2; glow.position.y = 0.002; scene.add(glow);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enablePan = false; controls.enableZoom = false; controls.enableDamping = true;
+controls.minPolarAngle = 0.55; controls.maxPolarAngle = 1.15;   // 바닥 아래는 볼 수 없게
+controls.autoRotate = true; controls.autoRotateSpeed = 3.2;
+let idleTimer = 0;
+controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(idleTimer); });
+controls.addEventListener('end', () => { idleTimer = setTimeout(() => controls.autoRotate = true, 2000); });
+
+const COLORS = [0x1fa2ff, 0x12d8fa, 0x5b7cfa, 0x7f5bff, 0xb06bff];
+const box = new THREE.BoxGeometry(1, 1, 1), edges = new THREE.EdgesGeometry(box);
+const edgeMat = new THREE.LineBasicMaterial({ color: 0xbff8ff });
+let group = null;
+function build(p) {
+  if (group) scene.remove(group);
+  group = new THREE.Group();
+  const off = (p.n - 1) / 2;
+  for (let x = 0; x < p.n; x++) for (let z = 0; z < p.n; z++) for (let y = 0; y < p.H[x][z]; y++) {
+    const m = new THREE.Mesh(box, new THREE.MeshStandardMaterial({ color: COLORS[y % COLORS.length], roughness: 0.45, metalness: 0.15 }));
+    m.position.set(x - off, y + 0.5, z - off);
+    m.add(new THREE.LineSegments(edges, edgeMat));
+    group.add(m);
+  }
+  scene.add(group);
+  const d = 4.2 + p.n * 1.55;
+  camera.position.set(d * 0.75, d * 0.62, d * 0.75);
+  controls.target.set(0, 1.2, 0); controls.update();
+}
+function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+build(makeProblem(1, LEVELS[1]));   // 시작 화면 배경
+
+// ---------- 진행 ----------
+let mode = null, rep = 0, qi = 0, problems = [], answers = [], input = '', t0 = 0, timerId = 0, locked = false;
+for (let i = 1; i <= 4; i++) {
+  const b = document.createElement('button'); b.className = 'main'; b.textContent = i + '번 대표';
+  b.onclick = () => begin('rep', i); $('reps').append(b);
+}
+$('practice').onclick = () => begin('practice', 0);
+$('home').onclick = () => { $('end').classList.add('hide'); $('start').classList.remove('hide'); };
+
+const keys = ['1','2','3','4','5','6','7','8','9','지우기','0','⌫'];
+for (const k of keys) {
+  const b = document.createElement('button'); b.textContent = k; if (k.length > 1) b.className = 'del';
+  b.onclick = () => press(k); $('keys').append(b);
+}
+$('submit').onclick = () => submit(false);
+addEventListener('keydown', e => {
+  if ($('pad').classList.contains('hide')) return;
+  if (/^[0-9]$/.test(e.key)) press(e.key);
+  else if (e.key === 'Backspace') press('⌫');
+  else if (e.key === 'Enter') submit(false);
+});
+function press(k) {
+  if (locked) return;
+  if (k === '지우기') input = ''; else if (k === '⌫') input = input.slice(0, -1); else if (input.length < 3) input += k;
+  $('disp').textContent = input;
+}
+
+function begin(m, r) {
+  mode = m; rep = r; qi = 0; answers = [];
+  const base = m === 'rep' ? SEED + r * 100 : Math.floor(Math.random() * 1e9);
+  problems = (m === 'rep' ? LEVELS : PRACTICE).map((lv, i) => makeProblem(base + i, lv));
+  $('start').classList.add('hide');
+  ['hud', 'timer', 'pad', 'hint'].forEach(id => $(id).classList.remove('hide'));
+  show();
+}
+function show() {
+  const p = problems[qi]; build(p);
+  input = ''; $('disp').textContent = ''; locked = false;
+  $('qn').textContent = (mode === 'rep' ? rep + '번 대표 · ' : '연습 · ') + '문제 ' + (qi + 1) + '/' + N_Q;
+  t0 = performance.now(); clearInterval(timerId);
+  timerId = setInterval(() => {
+    const left = LIMIT - (performance.now() - t0) / 1000;
+    $('bar').style.width = Math.max(0, left / LIMIT * 100) + '%';
+    $('timer').classList.toggle('low', left < 10);
+    if (left <= 0) submit(true);
+  }, 100);
+}
+function flash(text, color) {
+  const f = $('flash'); f.textContent = text; f.style.color = color || 'var(--neon)';
+  // 애니메이션이 끝나면 글자를 지운다 (안 지우면 화면에 계속 남음)
+  clearTimeout(flash.t);
+  f.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.8)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }, { opacity: 0 }], { duration: 900 });
+  flash.t = setTimeout(() => { f.textContent = ''; }, 900);
+}
+function submit(timeout) {
+  if (locked) return; locked = true; clearInterval(timerId);
+  const p = problems[qi], sec = Math.min(LIMIT, (performance.now() - t0) / 1000);
+  const val = input === '' ? null : Number(input), ok = val === p.total;
+  const bonus = ok ? Math.round(SPEED * (LIMIT - sec) / LIMIT) : 0, score = ok ? BASE + bonus : 0;
+  answers.push({ q: qi + 1, answer: val, correct: p.total, ok, sec: Math.round(sec * 10) / 10, score });
+  if (mode === 'practice') flash(ok ? '정답! ' + BASE + ' + 속도 ' + bonus + ' = ' + score + '점' : '정답은 ' + p.total + '개 · 0점', ok ? 'var(--neon)' : '#ff7a90');
+  else flash(timeout ? '시간 종료' : '제출 완료');
+  setTimeout(() => { qi++; qi < N_Q ? show() : finish(); }, 1000);
+}
+function finish() {
+  ['hud', 'timer', 'pad', 'hint'].forEach(id => $(id).classList.add('hide'));
+  const total = answers.reduce((a, b) => a + b.score, 0);
+  const result = { game: 'cube', mode, rep, seed: SEED, total, answers };
+  // 나중에 Firebase 연결: 이 결과를 그대로 보내면 된다
+  window.dispatchEvent(new CustomEvent('gameResult', { detail: result }));
+  if (typeof window.onGameResult === 'function') window.onGameResult(result);
+  $('list').textContent = '';
+  if (mode === 'practice') {
+    $('endTitle').textContent = '연습 끝! ' + total + '점';
+    $('endText').textContent = '맞힌 문제 ' + answers.filter(a => a.ok).length + '/' + N_Q;
+    for (const a of answers) {
+      const d = document.createElement('div');
+      d.textContent = a.q + '번: ' + (a.answer ?? '-') + ' → 정답 ' + a.correct + (a.ok ? ' ✓ ' + a.score + '점 (' + a.sec + '초)' : ' · 0점');
+      $('list').append(d);
+    }
+  } else {
+    $('endTitle').textContent = '모든 문제 제출 완료!';
+    $('endText').textContent = '수고했어요. 결과는 반 평균으로만 발표돼요.';
+  }
+  $('end').classList.remove('hide');
+  build(makeProblem(1, LEVELS[1]));
+}
+window.__cube = { makeProblem, LEVELS, SEED };
+}
+</script>
+</body>
+</html>

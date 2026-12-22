@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSY : THE GAME · 최강반을 가려라</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at top, #2b2112 0%, #0a0907 60%); color: #efe6d2;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 48px 22px; }
+  .logo { font-family: "Courier New", monospace; letter-spacing: .45em; color: #e2c27a; font-size: 14px; }
+  img.hero { width: 100%; border-radius: 16px; box-shadow: 0 10px 50px rgba(0,0,0,.6); margin-bottom: 18px; }
+  h1 { font-size: 44px; margin: 8px 0 6px; color: #fff; text-shadow: 0 0 30px rgba(243,210,127,.5); }
+  p.lead { color: #a89b7e; margin: 0 0 30px; font-size: 17px; }
+  h2 { font-size: 18px; color: #f3d27f; letter-spacing: .1em; margin: 30px 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  a.card { display: block; text-decoration: none; color: inherit; background: #1a1710; border: 1px solid #3d3322; border-radius: 16px; padding: 18px 20px; transition: transform .15s, border-color .15s; }
+  a.card:hover { transform: translateY(-3px); border-color: #e2c27a; }
+  a.card small { color: #a89b7e; font-size: 13px; letter-spacing: .08em; }
+  a.card b { display: block; font-size: 22px; margin: 4px 0 6px; color: #fff; }
+  a.card span { font-size: 14px; color: #b8b2d4; line-height: 1.5; }
+  a.card.main { grid-column: span 3; background: linear-gradient(120deg, #3a2a0e, #1a1710); border-color: #c99a3c; }
+  a.card.main b { font-size: 28px; }
+  .note { margin-top: 30px; font-size: 14px; color: #a89b7e; line-height: 1.7; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } a.card.main { grid-column: span 1; } }
+</style>
+</head>
+<body>
+<main>
+  <img class="hero" src="assets/title.jpg" alt="DSY : THE GAME">
+  <h1>최강반을 가려라</h1>
+  <p class="lead">본경기는 행사 앱으로, 1교시 연습은 아래 게임별 화면으로 들어가요.</p>
+
+  <h2>본경기</h2>
+  <div class="grid">
+    <a class="card main" href="event/index.html"><small>진행자 · 전자칠판 · 대표 크롬북</small><b>행사 앱 (선착순 본경기)</b><span>들어가서 역할을 고르세요. 6개 게임이 모두 연결되어 있어요. 7개 반을 연결하려면 Firebase 주소가 필요해요.</span></a>
+  </div>
+
+  <h2>게임별 연습 · 시험 (혼자 하는 화면)</h2>
+  <div class="grid">
+    <a class="card" href="games/flags.html"><small>인지영역</small><b>만국기</b><span>지나간 국기를 기억해서 고르기</span></a>
+    <a class="card" href="games/spotdiff.html"><small>관찰영역</small><b>달라진 그림 찾기</b><span>외운 그림과 달라진 5군데 찾기 (그림이 커서 처음 열 때 몇 초 걸려요)</span></a>
+    <a class="card" href="games/cube.html"><small>수리영역</small><b>큐브 세기</b><span>쌓인 큐브 개수 맞히기</span></a>
+    <a class="card" href="games/motion.html"><small>신체영역 · 전자칠판에서</small><b>모션 게임 6종</b><span>본경기 2라운드 / 연습 1판. 카메라 허용이 필요해요</span></a>
+    <a class="card" href="games/hiddenword.html"><small>언어영역</small><b>히든 워드</b><span>힌트 단어로 숨은 단어 맞히기 (진행자·대표·전자칠판)</span></a>
+    <a class="card" href="games/murdoku.html"><small>추리영역</small><b>머토쿠</b><span>튜토리얼과 연습 사건부터</span></a>
+  </div>
+  <p class="note">전자칠판·크롬북 모두 크롬(또는 기본 브라우저)에서 열어요. 신체영역은 처음 열 때 카메라 사용을 "허용"해 주세요.</p>
+</main>
+</body>
+</html>

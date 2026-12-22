@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>언어영역 · 히든 워드</title>
+<style>
+  :root {
+    --bg: #0d0f10; --panel: #16191b; --line: #2a2f33; --paper: #e9e1cf; --ink: #1d1a15;
+    --red: #c8352c; --amber: #e8b23a; --green: #3fae6a; --mute: #8b9398; --txt: #e8ecef;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--txt); font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", sans-serif;
+    background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 4px); }
+  .mono { font-family: "Courier New", "D2Coding", monospace; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: #22272a; color: var(--txt); padding: 10px 16px; font-weight: 700; }
+  button:hover:not(:disabled) { filter: brightness(1.2); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button.pri { background: var(--red); border-color: var(--red); color: #fff; }
+  button.amb { background: var(--amber); border-color: var(--amber); color: #1a1408; }
+  input, select { font: inherit; background: #0f1214; color: var(--txt); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .hide { display: none !important; }
+  header.top { display: flex; align-items: center; gap: 14px; padding: 12px 22px; border-bottom: 1px solid var(--line); background: #0a0c0d; }
+  header.top .brand { font-size: 13px; letter-spacing: .3em; color: var(--red); }
+  header.top h1 { margin: 0; font-size: 20px; }
+  header.top .sp { flex: 1; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 800; background: #262c30; }
+  .badge.ok { background: #1f3b2a; color: #8fe0ad; } .badge.bad { background: #3b1f1f; color: #f0a0a0; }
+
+  /* ---------- 시작(역할 선택) ---------- */
+  #setup { max-width: 760px; margin: 40px auto; padding: 0 20px; }
+  #setup .stamp { display: inline-block; border: 3px solid var(--red); color: var(--red); padding: 4px 14px; transform: rotate(-4deg); letter-spacing: .25em; font-weight: 900; margin-bottom: 12px; }
+  #setup h2 { font-size: 34px; margin: 6px 0 4px; }
+  #setup p { color: var(--mute); line-height: 1.6; }
+  .roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 22px 0; }
+  .role { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .role h3 { margin: 0 0 6px; } .role p { font-size: 14px; margin: 0 0 12px; min-height: 44px; }
+  .role .row { display: flex; gap: 8px; margin-bottom: 10px; } .role select { flex: 1; }
+  .role button { width: 100%; }
+  .conn { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .conn .row { display: flex; gap: 8px; margin-top: 8px; } .conn input { flex: 1; }
+  .conn small { color: var(--mute); }
+
+  /* ---------- 공통: 힌트 카드 ---------- */
+  .hints { display: grid; gap: 10px; }
+  .hint { position: relative; display: flex; align-items: center; gap: 12px; background: var(--paper); color: var(--ink); border-radius: 6px; padding: 10px 14px; box-shadow: 0 3px 0 rgba(0,0,0,.4); }
+  .hint .no { font-family: "Courier New", monospace; font-weight: 900; color: var(--red); min-width: 26px; }
+  .hint .w { font-weight: 900; letter-spacing: .02em; }
+  .hint.closed { background: #1b1f22; color: #4b5358; box-shadow: none; border: 1px dashed #343b40; }
+  .hint.closed .no { color: #4b5358; }
+  .hint.new { animation: drop .5s ease-out; }
+  @keyframes drop { from { transform: translateY(-10px) scale(1.04); box-shadow: 0 0 0 4px var(--amber); } }
+  .slots { display: flex; gap: 8px; justify-content: center; }
+  .slots span { width: 54px; height: 62px; border: 2px solid #3b4247; border-radius: 6px; display: grid; place-items: center; font-size: 30px; font-weight: 900; background: #111416; }
+  .slots.open span { border-color: var(--amber); color: var(--amber); }
+
+  /* ---------- 대표 화면 ---------- */
+  #rep { display: grid; grid-template-rows: auto 1fr; height: 100%; }
+  #rep main { display: grid; grid-template-columns: 1fr 420px; gap: 22px; padding: 20px 24px; min-height: 0; }
+  #rep .left { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  #rep .wordno { font-size: 15px; color: var(--mute); }
+  #rep .hints .hint { font-size: 22px; padding: 9px 14px; }
+  #rep .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px; align-self: start; }
+  #rep .ansbox { font-size: 26px; padding: 14px; text-align: center; font-weight: 900; }
+  #rep .btns { display: grid; grid-template-columns: 1fr 120px; gap: 10px; }
+  #rep .btns button { font-size: 20px; padding: 14px; }
+  #rep .chances { display: flex; gap: 8px; align-items: center; font-weight: 800; }
+  #rep .chances i { width: 22px; height: 22px; border-radius: 50%; background: var(--amber); display: inline-block; }
+  #rep .chances i.used { background: #2c3236; }
+  #rep .stat { font-size: 17px; line-height: 1.5; min-height: 52px; color: #cfd5d9; }
+  #rep .stat b { color: var(--amber); }
+  #rep .lockbar { height: 8px; background: #2c3236; border-radius: 4px; overflow: hidden; }
+  #rep .lockbar div { height: 100%; background: var(--red); width: 0; }
+
+  /* ---------- 전자칠판 화면 ---------- */
+  #board { display: grid; grid-template-rows: auto 1fr auto; height: 100%; }
+  #board main { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; padding: 2vh 3vw; min-height: 0; overflow: hidden; }
+  #board .colL { display: flex; flex-direction: column; gap: 1.2vh; min-height: 0; }
+  #board .wordno { font-size: min(1.6vw, 2.6vh); color: var(--mute); letter-spacing: .1em; }
+  #board .hints { gap: 1vh; }
+  #board .hints .hint { font-size: min(2.3vw, 3.6vh); padding: .9vh 1.2vw; }
+  #board .slots span { width: min(4.4vw, 7.6vh); height: min(5vw, 8.6vh); font-size: min(2.8vw, 5vh); }
+  #board .colR { display: flex; flex-direction: column; gap: 1.6vw; }
+  #board .big { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 1.4vw 1.8vw; }
+  #board .big h3 { margin: 0 0 .6vw; font-size: 1.4vw; color: var(--mute); letter-spacing: .1em; }
+  #board .timer { font-size: 5vw; font-weight: 900; color: var(--amber); }
+  #board .left2 { font-size: 1.8vw; }
+  #board .meter { height: 1vw; background: #2c3236; border-radius: 99px; overflow: hidden; margin-top: .6vw; }
+  #board .meter div { height: 100%; background: var(--amber); width: 0; transition: width .4s; }
+  #board .score { display: grid; grid-template-columns: repeat(7, 1fr); gap: .6vw; }
+  #board .score div { background: #1b1f22; border-radius: 10px; text-align: center; padding: .6vw 0; font-size: 1.3vw; }
+  #board .score b { display: block; font-size: 2.6vw; color: var(--txt); }
+  #board .score div.me { outline: 3px solid var(--amber); }
+  #board .feed { font-size: 1.3vw; color: #cfd5d9; line-height: 1.7; max-height: 12vw; overflow: hidden; }
+  #board footer { padding: .8vw 3vw; color: var(--mute); font-size: 1.1vw; border-top: 1px solid var(--line); }
+
+  /* ---------- 정답 공개 ---------- */
+  .reveal { position: fixed; inset: 0; background: rgba(5,6,7,.88); display: grid; place-items: center; z-index: 30; }
+  .reveal .card { background: var(--paper); color: var(--ink); border-radius: 10px; padding: 34px 54px; text-align: center; position: relative; min-width: 460px; box-shadow: 0 20px 60px rgba(0,0,0,.6); animation: pop .5s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes pop { from { transform: scale(.6) rotate(-4deg); opacity: 0; } }
+  .reveal .lab { font-family: "Courier New", monospace; letter-spacing: .3em; color: #7a6a55; font-weight: 700; }
+  .reveal .ans { font-size: 72px; font-weight: 900; margin: 8px 0 6px; letter-spacing: .05em; }
+  .reveal .by { font-size: 26px; font-weight: 800; }
+  .reveal .by b { color: var(--red); }
+  .reveal .stamp { position: absolute; right: -20px; top: -22px; border: 4px solid var(--red); color: var(--red); padding: 4px 14px; font-weight: 900; font-size: 22px; transform: rotate(12deg); background: rgba(233,225,207,.9); letter-spacing: .15em; }
+  .reveal .stamp.none { border-color: #6b6b6b; color: #6b6b6b; }
+  .reveal .me { margin-top: 12px; font-size: 22px; font-weight: 900; color: #b8860b; }
+  body.is-board .reveal .card { padding: 3vw 5vw; min-width: 46vw; }
+  body.is-board .reveal .lab { font-size: 1.3vw; }
+  body.is-board .reveal .ans { font-size: 8vw; } body.is-board .reveal .by { font-size: 2.4vw; }
+  body.is-board .reveal .stamp { font-size: 2vw; }
+
+  /* ---------- 진행자 화면 ---------- */
+  #host main { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; padding: 16px 20px; }
+  #host .box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  #host .box h3 { margin: 0 0 10px; font-size: 15px; color: var(--mute); letter-spacing: .08em; }
+  #host .ctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #host .now { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  #host .now .ans { font-size: 30px; font-weight: 900; color: var(--amber); }
+  #host .hintline { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  #host .hintline span { padding: 4px 10px; border-radius: 6px; background: #1b1f22; color: #555d62; font-weight: 700; }
+  #host .hintline span.on { background: var(--paper); color: var(--ink); }
+  #host .grid { display: grid; grid-template-columns: 60px repeat(4, 1fr) 60px; gap: 5px; font-size: 13px; }
+  #host .grid .h { color: var(--mute); text-align: center; font-weight: 800; }
+  #host .grid .c { background: #1b1f22; border-radius: 6px; padding: 5px 4px; text-align: center; min-height: 34px; }
+  #host .grid .c.on { background: #1f3b2a; } #host .grid .c.lock { background: #4a2a1a; } #host .grid .c.done { background: #2c3236; color: #9aa3a8; }
+  #host .grid .sc { text-align: center; font-weight: 900; font-size: 18px; color: var(--amber); align-self: center; }
+  #host .log { max-height: 300px; overflow: auto; font-size: 14px; line-height: 1.6; }
+  #host .log .ok { color: #8fe0ad; } #host .log .no { color: #f0a0a0; } #host .log .ps { color: var(--mute); }
+  #host label { display: inline-flex; gap: 6px; align-items: center; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- =================== 시작: 역할 고르기 =================== -->
+<section id="setup">
+  <div class="stamp mono">CLASSIFIED</div>
+  <h2>언어영역 · 히든 워드</h2>
+  <p>힌트 단어를 보고 숨겨진 단어를 맞혀요. 7개 반 대표 4명이 모두 같은 단어를 풀고, <b>누군가 맞히는 순간</b> 모든 반이 다음 단어로 넘어가요.<br>
+     힌트마다 한 사람당 <b>2번</b> 답할 수 있고, 틀리면 <b>5초</b> 뒤에 다시 쓸 수 있어요. 모든 대표가 기회를 다 쓰면(또는 90초가 지나면) 다음 힌트가 열려요.</p>
+  <div class="roles">
+    <div class="role">
+      <h3>진행자</h3><p>시작과 진행을 맡아요. 이 화면이 꼭 하나 켜져 있어야 해요.</p>
+      <button class="pri" id="goHost">진행자 화면 열기</button>
+    </div>
+    <div class="role">
+      <h3>대표 (크롬북)</h3><p>반과 대표 번호를 고르고 들어가요.</p>
+      <div class="row"><select id="selCls"></select><select id="selNo"></select></div>
+      <button class="amb" id="goRep">대표로 들어가기</button>
+    </div>
+    <div class="role">
+      <h3>전자칠판</h3><p>반 전체가 힌트와 진행 상황을 같이 봐요.</p>
+      <div class="row"><select id="selBoard"></select></div>
+      <button id="goBoard">전자칠판 화면 열기</button>
+    </div>
+  </div>
+  <div class="conn">
+    <b>연결 방식</b> <span id="connState" class="badge"></span>
+    <div><small>Firebase 주소가 비어 있으면 <b>이 컴퓨터의 탭끼리만</b> 연결돼요(혼자 시험용). 교실끼리 연결하려면 Firebase Realtime Database 주소를 넣어요.</small></div>
+    <div class="row"><input id="dbUrl" placeholder="예: https://우리학교-행사-default-rtdb.asia-southeast1.firebasedatabase.app" class="mono"><button id="saveDb">저장</button></div>
+  </div>
+</section>
+
+<!-- =================== 진행자 화면 =================== -->
+<section id="host" class="hide">
+  <header class="top"><span class="brand mono">HIDDEN WORD</span><h1>진행자 화면</h1><span class="sp"></span><span id="hConn" class="badge"></span><span id="hOnline" class="badge"></span></header>
+  <main>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="box">
+        <h3>경기 설정</h3>
+        <div class="ctrl">
+          <label><input type="radio" name="mode" value="practice"> 연습 (2단어)</label>
+          <label><input type="radio" name="mode" value="main" checked> 본선 (12단어)</label>
+          <label style="margin-left:12px"><input type="checkbox" id="showLen" checked> 글자 수 보여주기</label>
+          <span class="sp" style="flex:1"></span>
+          <button class="pri" id="hStart">경기 시작</button>
+          <button id="hReset">처음으로</button>
+        </div>
+      </div>
+      <div class="box">
+        <h3>지금 단어</h3>
+        <div class="now"><span id="hWordNo" class="mono">-</span><span class="ans" id="hAns">-</span><span id="hTimer" class="mono"></span><span id="hPhase" class="badge"></span></div>
+        <div class="hintline" id="hHints"></div>
+        <div class="ctrl" style="margin-top:12px">
+          <button class="amb" id="hNextHint">다음 힌트 열기</button>
+          <button id="hSkip">정답 공개하고 넘기기</button>
+          <button id="hPause">일시정지</button>
+        </div>
+      </div>
+      <div class="box">
+        <h3>대표 접속·기회 (초록 = 기회 남음 · 주황 = 5초 대기 · 회색 = 기회 다 씀)</h3>
+        <div class="grid" id="hGrid"></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="box"><h3>맞힌 기록</h3><div class="log" id="hHistory"></div></div>
+      <div class="box"><h3>모든 답 기록</h3><div class="log" id="hLog"></div></div>
+    </div>
+  </main>
+</section>
+
+<!-- =================== 대표 화면 =================== -->
+<section id="rep" class="hide">
+  <header class="top"><span class="brand mono">HIDDEN WORD</span><h1 id="rWho">-</h1><span class="sp"></span><span id="rConn" class="badge"></span></header>
+  <main>
+    <div class="left">
+      <div class="wordno mono" id="rWordNo">경기 시작을 기다리는 중…</div>
+      <div class="slots" id="rSlots"></div>
+      <div class="hints" id="rHints"></div>
+    </div>
+    <div class="panel">
+      <div class="chances" id="rChances"></div>
+      <input id="rInput" class="ansbox" maxlength="20" placeholder="정답 단어" autocomplete="off">
+      <div class="btns"><button class="pri" id="rSend">제출</button><button id="rPass">패스</button></div>
+      <div class="lockbar"><div id="rLockBar"></div></div>
+      <div class="stat" id="rStat">진행자가 경기를 시작하면 첫 힌트가 열려요.</div>
+    </div>
+  </main>
+</section>
+
+<!-- =================== 전자칠판 화면 =================== -->
+<section id="board" class="hide">
+  <header class="top"><span class="brand mono">HIDDEN WORD</span><h1>언어영역 · 히든 워드</h1><span class="sp"></span><span id="bClass" class="badge"></span><span id="bConn" class="badge"></span></header>
+  <main>
+    <div class="colL">
+      <div class="wordno mono" id="bWordNo">경기 시작을 기다리는 중…</div>
+      <div class="slots" id="bSlots"></div>
+      <div class="hints" id="bHints"></div>
+    </div>
+    <div class="colR">
+      <div class="big"><h3>다음 힌트까지</h3><div class="timer mono" id="bTimer">--</div>
+        <div class="left2" id="bLeft">-</div><div class="meter"><div id="bMeter"></div></div></div>
+      <div class="big"><h3>반별 점수</h3><div class="score" id="bScore"></div></div>
+      <div class="big"><h3>맞힌 사람</h3><div class="feed" id="bFeed">아직 없어요</div></div>
+    </div>
+  </main>
+  <footer>모든 대표가 답할 기회 2번을 다 쓰거나 90초가 지나면 다음 힌트가 열려요 · 먼저 맞힌 반이 점수를 가져가요 (1번째 힌트 7점 → 7번째 힌트 1점)</footer>
+</section>
+
+<div id="revealOv" class="reveal hide"><div class="card"><div class="stamp" id="rvStamp">정답</div><div class="lab" id="rvLab">THE HIDDEN WORD IS</div><div class="ans" id="rvAns"></div><div class="by" id="rvBy"></div><div class="me" id="rvMe"></div></div></div>
+
+<script>
+// =====================================================================
+//  문제 (선생님이 바꿔 쓰는 곳) — 정답은 이 단어만 인정, 띄어쓰기는 무시
+// =====================================================================
+const WORDS = {
+  practice: [
+    { answer: '열쇠', hints: ['꾸러미', '해결', '현관', '분실', '금고', '돌리기', '자물쇠'] },
+    { answer: '우산', hints: ['비닐', '접이식', '양산', '장마', '우비', '펼치기', '빗방울'] }
+  ],
+  main: [
+    { answer: '급식',     hints: ['줄', '4교시', '잔반', '영양사', '배식', '식판', '점심밥'] },
+    { answer: '그림자',   hints: ['정오', '따라쟁이', '흐린 날', '해시계', '피터팬', '실루엣', '그늘'] },
+    { answer: '체육대회', hints: ['함성', '바통', '반티', '응원전', '줄다리기', '계주', '운동회'] },
+    { answer: '비밀',     hints: ['무게', '금고', '번호', '일기장', '귓속말', '쉿', '털어놓기'] },
+    { answer: '방학',     hints: ['늦잠', '계획표', '여행', '일기', '개학', '여름·겨울', '휴가'] },
+    { answer: '메아리',   hints: ['흉내', '한 박자', '벽', '박쥐', '동굴', '야호', '소리 반사'] },
+    { answer: '수행평가', hints: ['마감', '모둠', '보고서', '발표', '과제', '채점기준표', '실기'] },
+    { answer: '추억',     hints: ['보물', '타임머신', '사진첩', '졸업식', '동창회', '그때 그 시절', '회상'] },
+    { answer: '수학여행', hints: ['버스', '중2', '기념품', '숙소', '장기자랑', '2박 3일', '현장체험학습'] },
+    { answer: '소문',     hints: ['출처', '눈덩이', '꼬리', '카더라', '단톡방', '발 없는 말', '가짜뉴스'] },
+    { answer: '시험',     hints: ['시간표', '벼락치기', '감독', '사인펜', 'OMR', '중간·기말', '고사'] },
+    { answer: '용기',     hints: ['그릇', '사자', '첫걸음', '고백', '발표', '파이팅', '씩씩함'] }
+  ]
+};
+const CLASSES = 7, REPS = 4;
+const TRIES = 2;            // 힌트마다 한 사람이 낼 수 있는 답
+const LOCK_MS = 5000;       // 틀리면 기다리는 시간
+const HINT_MAX_MS = 90000;  // 힌트 하나 최대 시간
+const REVEAL_MS = 6000;     // 정답 공개 화면 시간
+const ONLINE_MS = 10000;    // 이 시간 안에 신호가 온 대표만 '접속 중'
+const POINTS = [7, 6, 5, 4, 3, 2, 1];
+
+const $ = id => document.getElementById(id);
+const norm = s => String(s || '').normalize('NFC').replace(/\s+/g, '');
+const repId = (c, n) => c + '-' + n;
+const repName = id => { const [c, n] = id.split('-'); return c + '반 ' + n + '번 대표'; };
+
+// =====================================================================
+//  연결: Firebase 주소가 있으면 Firebase(REST), 없으면 같은 컴퓨터의 탭끼리
+//  진행자 화면이 판정을 모두 맡고(한 곳에서만 판정 → 동시에 맞혀도 꼬이지 않음),
+//  나머지 화면은 진행자가 보내는 상태(state)를 그대로 그린다.
+// =====================================================================
+function makeTransport(dbUrl) {
+  if (!dbUrl) {
+    const ch = new BroadcastChannel('hiddenword-v1');
+    const subs = { state: [], inbox: [] };
+    ch.onmessage = e => { const d = e.data; if (d.t === 'state') subs.state.forEach(f => f(d.s)); if (d.t === 'msg') subs.inbox.forEach(f => f(d.m)); };
+    return {
+      kind: 'local', ok: () => true,
+      publishState: s => ch.postMessage({ t: 'state', s }),
+      onState: f => subs.state.push(f),
+      send: m => ch.postMessage({ t: 'msg', m }),
+      onInbox: f => subs.inbox.push(f),
+      heartbeat: id => ch.postMessage({ t: 'msg', m: { k: 'hb', id } }),
+      startHost: () => {}
+    };
+  }
+  const base = dbUrl.replace(/\/+$/, '') + '/hiddenword';
+  let healthy = false, inflight = false, pending = null;
+  const put = (path, body) => fetch(base + path + '.json', { method: 'PUT', body: JSON.stringify(body) });
+  return {
+    kind: 'firebase', ok: () => healthy,
+    publishState(s) {
+      pending = s; if (inflight) return;
+      const go = () => { const b = pending; pending = null; inflight = true;
+        put('/state', b).then(r => { healthy = r.ok; }).catch(() => { healthy = false; })
+          .finally(() => { inflight = false; if (pending) go(); }); };
+      go();
+    },
+    onState(f) {
+      const es = new EventSource(base + '/state.json');
+      es.addEventListener('put', e => { healthy = true; const d = JSON.parse(e.data); if (d.path === '/' && d.data) f(d.data); });
+      es.onerror = () => { healthy = false; };
+    },
+    send(m) { fetch(base + '/inbox.json', { method: 'POST', body: JSON.stringify(m) }).then(r => { healthy = r.ok; }).catch(() => { healthy = false; }); },
+    onInbox(f) {
+      const seen = new Set();
+      const es = new EventSource(base + '/inbox.json');
+      es.addEventListener('put', e => {
+        healthy = true; const d = JSON.parse(e.data);
+        if (d.path === '/') { if (d.data) Object.keys(d.data).forEach(k => seen.add(k)); return; }   // 처음 받은 옛 기록은 무시
+        const k = d.path.slice(1); if (seen.has(k) || !d.data) return; seen.add(k); f(d.data);
+      });
+      es.onerror = () => { healthy = false; };
+      const ps = new EventSource(base + '/presence.json');
+      ps.addEventListener('put', e => { const d = JSON.parse(e.data); if (d.path !== '/') f({ k: 'hb', id: d.path.slice(1) }); });
+    },
+    heartbeat(id) { put('/presence/' + id, Date.now()).catch(() => {}); },
+    startHost() { fetch(base + '/inbox.json', { method: 'DELETE' }).catch(() => {}); }
+  };
+}
+
+const DB_KEY = 'hiddenword-db';
+const params = new URLSearchParams(location.search);
+let dbUrl = params.get('db') || (() => { try { return localStorage.getItem(DB_KEY) || ''; } catch (e) { return ''; } })();
+const T = makeTransport(dbUrl);
+function connBadge(el) {
+  const f = () => { const ok = T.ok(); el.textContent = T.kind === 'local' ? '탭 연결(이 컴퓨터)' : (ok ? 'Firebase 연결됨' : 'Firebase 연결 중…'); el.className = 'badge ' + (ok ? 'ok' : 'bad'); };
+  f(); setInterval(f, 1500);
+}
+
+// =====================================================================
+//  진행자: 상태를 들고 판정한다
+// =====================================================================
+function runHost() {
+  $('host').classList.remove('hide');
+  connBadge($('hConn')); T.startHost();
+  const lastSeen = {};
+  let S = freshState('main');
+  let list = WORDS.main;
+
+  function freshState(mode) {
+    const scores = {}; for (let c = 1; c <= CLASSES; c++) scores[c] = 0;
+    return { v: 0, mode, phase: 'lobby', total: WORDS[mode].length, wordIdx: -1, hintIdx: -1, hints: [], len: 0, showLen: $('showLen').checked,
+             hintStart: 0, hintEnd: 0, paused: false, pausedLeft: 0, reps: {}, scores, history: [], reveal: null, hostNow: Date.now() };
+  }
+  const now = () => Date.now();
+  const online = id => now() - (lastSeen[id] || 0) < ONLINE_MS;
+  const onlineIds = () => Object.keys(lastSeen).filter(id => /^\d+-\d+$/.test(id) && online(id));   // 전자칠판은 세지 않음
+  function rep(id) { return S.reps[id] || (S.reps[id] = { used: 0, lock: 0, last: null }); }
+  function publish() { S.v++; S.hostNow = now(); S.online = onlineIds(); T.publishState(S); renderHost(); }
+
+  function openWord(i) {
+    S.wordIdx = i; S.hintIdx = -1; S.hints = []; S.reveal = null; S.len = [...norm(list[i].answer)].length;
+    openHint();
+  }
+  function openHint() {
+    S.hintIdx++; S.hints = list[S.wordIdx].hints.slice(0, S.hintIdx + 1);
+    S.phase = 'hint'; S.hintStart = now(); S.hintEnd = now() + HINT_MAX_MS; S.paused = false;
+    for (const id in S.reps) { S.reps[id].used = 0; S.reps[id].lock = 0; S.reps[id].last = null; }   // 새 힌트: 기회 2번 다시, 대기 풀림
+    publish();
+  }
+  function revealWord(byId) {
+    const w = list[S.wordIdx];
+    const pts = byId ? POINTS[S.hintIdx] : 0;
+    if (byId) S.scores[byId.split('-')[0]] += pts;
+    S.reveal = { answer: w.answer, by: byId || null, cls: byId ? +byId.split('-')[0] : null, pts, hint: S.hintIdx + 1, until: now() + REVEAL_MS };
+    S.history.push({ no: S.wordIdx + 1, answer: w.answer, by: byId || null, hint: S.hintIdx + 1, pts });
+    S.phase = 'reveal'; S.hints = w.hints.slice();
+    publish();
+  }
+  function nextAfterReveal() {
+    if (S.wordIdx + 1 >= list.length) { S.phase = 'end'; S.reveal = null; publish(); }
+    else openWord(S.wordIdx + 1);
+  }
+  function advanceHint() {
+    if (S.phase !== 'hint') return;
+    if (S.hintIdx >= 6) revealWord(null); else openHint();
+  }
+
+  T.onInbox(m => {
+    if (!m || !m.id) return;
+    lastSeen[m.id] = now();
+    if (m.k === 'hb' || m.k === 'hello') { if (m.k === 'hello') publish(); return; }
+    if (S.phase !== 'hint' || S.paused) return;
+    if (m.word !== S.wordIdx || m.hint !== S.hintIdx) return;             // 지난 힌트에 보낸 답은 무시
+    const r = rep(m.id);
+    if (r.used >= TRIES) return;
+    if (m.k === 'pass') { r.used = TRIES; r.last = 'pass'; logLine('ps', m.id, '패스'); publish(); return; }
+    if (m.k !== 'answer') return;
+    if (now() < r.lock) return;
+    const ok = norm(m.text) === norm(list[S.wordIdx].answer);
+    logLine(ok ? 'ok' : 'no', m.id, m.text);
+    if (ok) { r.last = 'ok'; revealWord(m.id); return; }                    // 맞히는 순간 바로 공개 → 다음 단어
+    r.used++; r.last = 'wrong'; r.lock = r.used < TRIES ? now() + LOCK_MS : 0;
+    publish();
+  });
+
+  // 매 0.25초: 다음 힌트로 넘어갈지 확인
+  setInterval(() => {
+    if (S.phase === 'hint' && !S.paused) {
+      const ids = onlineIds();
+      const allUsed = ids.length > 0 && ids.every(id => (S.reps[id] || {}).used >= TRIES);
+      if (allUsed || now() >= S.hintEnd) advanceHint();
+    } else if (S.phase === 'reveal' && S.reveal && now() >= S.reveal.until) nextAfterReveal();
+  }, 250);
+  setInterval(publish, 1000);   // 접속 현황, 남은 시간 맞추기
+
+  // 버튼
+  $('hStart').onclick = () => {
+    const mode = document.querySelector('input[name=mode]:checked').value;
+    list = WORDS[mode]; S = freshState(mode);
+    $('hLog').innerHTML = ''; openWord(0);
+  };
+  $('hReset').onclick = () => { S = freshState(document.querySelector('input[name=mode]:checked').value); list = WORDS[S.mode]; $('hLog').innerHTML = ''; publish(); };
+  $('hNextHint').onclick = () => advanceHint();
+  $('hSkip').onclick = () => { if (S.phase === 'hint') revealWord(null); else if (S.phase === 'reveal') nextAfterReveal(); };
+  $('hPause').onclick = () => {
+    if (S.phase !== 'hint') return;
+    if (!S.paused) { S.paused = true; S.pausedAt = now(); S.pausedLeft = S.hintEnd - now(); }
+    else { const d = now() - S.pausedAt; S.paused = false; S.hintEnd = now() + S.pausedLeft; for (const id in S.reps) if (S.reps[id].lock) S.reps[id].lock += d; }   // 멈춘 동안 30초 대기도 멈춤
+    publish();
+  };
+  $('showLen').onchange = () => { S.showLen = $('showLen').checked; publish(); };
+
+  function logLine(cls, id, text) {
+    const d = document.createElement('div'); d.className = cls;
+    const t = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+    d.textContent = `${t}  [${S.wordIdx + 1}-${S.hintIdx + 1}] ${repName(id)} · ${text}${cls === 'ok' ? '  ✔ 정답' : cls === 'no' ? '  ✘' : ''}`;
+    $('hLog').prepend(d);
+  }
+  function renderHost() {
+    const w = list[S.wordIdx];
+    $('hOnline').textContent = '접속 대표 ' + (S.online || []).length + '명';
+    $('hWordNo').textContent = S.wordIdx >= 0 ? `단어 ${S.wordIdx + 1}/${S.total}` : '-';
+    $('hAns').textContent = w ? w.answer : '-';
+    $('hPhase').textContent = { lobby: '대기', hint: S.paused ? '일시정지' : `힌트 ${S.hintIdx + 1}/7`, reveal: '정답 공개', end: '경기 끝' }[S.phase];
+    $('hTimer').textContent = S.phase === 'hint' ? Math.max(0, Math.ceil(((S.paused ? S.pausedLeft : S.hintEnd - now())) / 1000)) + '초' : '';
+    $('hPause').textContent = S.paused ? '다시 시작' : '일시정지';
+    const hl = $('hHints'); hl.innerHTML = '';
+    if (w) w.hints.forEach((h, i) => { const s = document.createElement('span'); s.textContent = (i + 1) + '. ' + h; if (i <= S.hintIdx) s.className = 'on'; hl.append(s); });
+    const g = $('hGrid'); g.innerHTML = '';
+    g.insertAdjacentHTML('beforeend', '<div class="h">반</div>' + [1, 2, 3, 4].map(n => `<div class="h">${n}번</div>`).join('') + '<div class="h">점수</div>');
+    for (let c = 1; c <= CLASSES; c++) {
+      g.insertAdjacentHTML('beforeend', `<div class="h" style="align-self:center">${c}반</div>`);
+      for (let n = 1; n <= REPS; n++) {
+        const id = repId(c, n), r = S.reps[id] || { used: 0 }, on = online(id);
+        const cl = !on ? '' : r.used >= TRIES ? 'done' : (r.lock > now() ? 'lock' : 'on');
+        const txt = !on ? '미접속' : r.used >= TRIES ? (r.last === 'pass' ? '패스' : '다 씀') : r.lock > now() ? Math.ceil((r.lock - now()) / 1000) + '초' : `기회 ${TRIES - r.used}`;
+        g.insertAdjacentHTML('beforeend', `<div class="c ${cl}">${txt}</div>`);
+      }
+      g.insertAdjacentHTML('beforeend', `<div class="sc">${S.scores[c]}</div>`);
+    }
+    $('hHistory').innerHTML = S.history.map(h => `<div class="${h.by ? 'ok' : 'ps'}">${h.no}. ${h.answer} — ${h.by ? repName(h.by) + ` (힌트 ${h.hint}, +${h.pts}점)` : '아무도 못 맞힘'}</div>`).join('') || '<div class="ps">아직 없어요</div>';
+  }
+  publish();
+}
+
+// =====================================================================
+//  대표·전자칠판 공통: 진행자 상태 받기
+// =====================================================================
+let S = null, offset = 0, lastHintKey = '';
+function hostNowLocal() { return Date.now() - offset; }
+function onState(f) { T.onState(s => { if (S && s.v < S.v && s.hostNow <= S.hostNow) return; offset = Date.now() - s.hostNow; S = s; f(); }); }
+
+function drawHints(box, slots) {
+  const key = S.wordIdx + ':' + S.hints.length;
+  const fresh = key !== lastHintKey; lastHintKey = key;
+  box.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const d = document.createElement('div'); const open = i < S.hints.length;
+    d.className = 'hint' + (open ? '' : ' closed') + (open && fresh && i === S.hints.length - 1 && S.phase === 'hint' ? ' new' : '');
+    d.innerHTML = `<span class="no">${i + 1}</span><span class="w"></span>`;
+    d.querySelector('.w').textContent = open ? S.hints[i] : '? ? ?';
+    box.append(d);
+  }
+  slots.innerHTML = '';
+  const show = S.phase === 'reveal' && S.reveal;
+  if (S.showLen || show) {
+    const chars = show ? [...norm(S.reveal.answer)] : Array(S.len).fill('');
+    slots.classList.toggle('open', !!show);
+    chars.forEach(ch => { const s = document.createElement('span'); s.textContent = ch; slots.append(s); });
+  }
+}
+function drawReveal(myId) {
+  const ov = $('revealOv');
+  if (S.phase !== 'reveal' || !S.reveal) { ov.classList.add('hide'); return; }
+  ov.classList.remove('hide');
+  const r = S.reveal;
+  $('rvAns').textContent = r.answer;
+  $('rvStamp').textContent = r.by ? '정답!' : '공개';
+  $('rvStamp').className = 'stamp' + (r.by ? '' : ' none');
+  $('rvBy').innerHTML = r.by ? `<b>${repName(r.by)}</b>가 ${r.hint}번째 힌트에서 맞혔어요! (+${r.pts}점)` : '아무도 맞히지 못했어요';
+  $('rvMe').textContent = myId && r.by === myId ? '🎉 내가 맞혔어요!' : (myId && r.cls && myId.startsWith(r.cls + '-') ? '우리 반이 맞혔어요!' : '');
+}
+
+// =====================================================================
+//  대표 화면
+// =====================================================================
+function runRep(c, n) {
+  const id = repId(c, n);
+  $('rep').classList.remove('hide');
+  $('rWho').textContent = c + '반 ' + n + '번 대표';
+  connBadge($('rConn'));
+  T.send({ k: 'hello', id }); T.heartbeat(id);
+  setInterval(() => T.heartbeat(id), 4000);
+  let pendingUntil = 0;
+
+  const send = () => {
+    if (!S || S.phase !== 'hint' || S.paused) return;
+    const v = $('rInput').value.trim(); if (!v) return;
+    const me = (S.reps || {})[id] || { used: 0, lock: 0 };
+    if (me.used >= TRIES || me.lock > hostNowLocal() || Date.now() < pendingUntil) return;
+    T.send({ k: 'answer', id, word: S.wordIdx, hint: S.hintIdx, text: v });
+    pendingUntil = Date.now() + 4000; $('rInput').value = ''; draw();
+  };
+  $('rSend').onclick = send;
+  $('rInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) send(); });
+  $('rPass').onclick = () => {
+    if (!S || S.phase !== 'hint' || S.paused) return;
+    T.send({ k: 'pass', id, word: S.wordIdx, hint: S.hintIdx }); pendingUntil = Date.now() + 4000; draw();
+  };
+
+  let lastUsed = -1, lastKey = '';
+  function draw() {
+    if (!S) return;
+    const me = (S.reps || {})[id] || { used: 0, lock: 0, last: null };
+    const key = S.wordIdx + ':' + S.hintIdx;
+    if (key !== lastKey || me.used !== lastUsed) pendingUntil = 0;   // 진행자가 받아 줬으면 대기 풀기
+    lastKey = key; lastUsed = me.used;
+    $('rWordNo').textContent = S.phase === 'lobby' ? '경기 시작을 기다리는 중…' : S.phase === 'end' ? '경기 끝' : `${S.mode === 'practice' ? '연습' : '본선'} · 단어 ${S.wordIdx + 1} / ${S.total} · 힌트 ${Math.max(1, S.hints.length)} / 7`;
+    drawHints($('rHints'), $('rSlots'));
+    const ch = $('rChances'); ch.innerHTML = '<span>이번 힌트 기회</span>';
+    for (let i = 0; i < TRIES; i++) { const b = document.createElement('i'); if (i < me.used) b.className = 'used'; ch.append(b); }
+    const lockLeft = Math.max(0, me.lock - hostNowLocal());
+    const waiting = Date.now() < pendingUntil;
+    const can = S.phase === 'hint' && !S.paused && me.used < TRIES && lockLeft <= 0 && !waiting;
+    $('rInput').disabled = !can; $('rSend').disabled = !can;
+    $('rPass').disabled = !(S.phase === 'hint' && !S.paused && me.used < TRIES && !waiting);
+    $('rLockBar').style.width = (lockLeft / LOCK_MS * 100) + '%';
+    let st = '';
+    if (S.phase === 'lobby') st = '진행자가 경기를 시작하면 첫 힌트가 열려요.';
+    else if (S.phase === 'end') st = '모든 단어가 끝났어요. 수고했어요!';
+    else if (S.phase === 'reveal') st = '정답 공개 중… 곧 다음 단어가 나와요.';
+    else if (S.paused) st = '잠시 멈췄어요.';
+    else if (waiting) st = '답을 보냈어요. 확인 중…';
+    else if (me.used >= TRIES) st = me.last === 'pass' ? '패스했어요. <b>다음 힌트</b>를 기다려요.' : '이번 힌트의 기회를 다 썼어요. <b>다음 힌트</b>를 기다려요.';
+    else if (lockLeft > 0) st = `아쉽지만 정답이 아니에요. <b>${Math.ceil(lockLeft / 1000)}초</b> 뒤에 다시 쓸 수 있어요.`;
+    else st = me.used === 1 ? '기회가 <b>1번</b> 남았어요. 신중하게!' : '정답이라고 생각하는 단어를 써요. 틀리면 5초 동안 다시 못 써요.';
+    $('rStat').innerHTML = st;
+    if (can && document.activeElement !== $('rInput')) $('rInput').focus();
+    drawReveal(id);
+  }
+  onState(draw);
+  setInterval(draw, 300);
+}
+
+// =====================================================================
+//  전자칠판 화면
+// =====================================================================
+function runBoard(cls) {
+  $('board').classList.remove('hide'); document.body.classList.add('is-board');
+  $('bClass').textContent = cls ? cls + '반 전자칠판' : '전체 화면';
+  connBadge($('bConn'));
+  T.send({ k: 'hello', id: 'board-' + (cls || 0) });
+  function draw() {
+    if (!S) return;
+    $('bWordNo').textContent = S.phase === 'lobby' ? '경기 시작을 기다리는 중…' : S.phase === 'end' ? '경기 끝 · 수고했어요!' : `${S.mode === 'practice' ? '연습' : '본선'} · WORD ${S.wordIdx + 1} / ${S.total}`;
+    drawHints($('bHints'), $('bSlots'));
+    const left = S.phase === 'hint' ? (S.paused ? S.pausedLeft : S.hintEnd - hostNowLocal()) : 0;
+    $('bTimer').textContent = S.phase === 'hint' ? (S.paused ? '일시정지' : Math.max(0, Math.ceil(left / 1000)) + '초') : '--';
+    const ids = S.online || [];
+    const remain = ids.filter(id => ((S.reps || {})[id] || { used: 0 }).used < TRIES).length;
+    $('bLeft').textContent = S.phase === 'hint' ? `답할 기회가 남은 대표 ${remain}명 / ${ids.length}명` : '-';
+    $('bMeter').style.width = (ids.length ? (1 - remain / ids.length) * 100 : 0) + '%';
+    const sc = $('bScore'); sc.innerHTML = '';
+    for (let c = 1; c <= CLASSES; c++) sc.insertAdjacentHTML('beforeend', `<div class="${c === cls ? 'me' : ''}">${c}반<b>${S.scores[c]}</b></div>`);
+    $('bFeed').innerHTML = (S.history || []).slice().reverse().map(h => `${h.no}. <b>${h.answer}</b> — ${h.by ? repName(h.by) + ` (힌트 ${h.hint})` : '아무도 못 맞힘'}`).join('<br>') || '아직 없어요';
+    drawReveal(null);
+  }
+  onState(draw);
+  setInterval(draw, 300);
+}
+
+// =====================================================================
+//  시작 화면
+// =====================================================================
+(function setup() {
+  for (let c = 1; c <= CLASSES; c++) { $('selCls').add(new Option(c + '반', c)); $('selBoard').add(new Option(c + '반 전자칠판', c)); }
+  $('selBoard').add(new Option('전체 화면(방송용)', 0));
+  for (let n = 1; n <= REPS; n++) $('selNo').add(new Option(n + '번 대표', n));
+  $('dbUrl').value = dbUrl;
+  connBadge($('connState'));
+  $('saveDb').onclick = () => { try { localStorage.setItem(DB_KEY, $('dbUrl').value.trim()); } catch (e) {} location.reload(); };
+  const go = (role, extra) => { const q = new URLSearchParams({ role, ...extra }); location.search = q.toString(); };
+  $('goHost').onclick = () => go('host');
+  $('goRep').onclick = () => go('rep', { cls: $('selCls').value, no: $('selNo').value });
+  $('goBoard').onclick = () => go('board', { cls: $('selBoard').value });
+  const role = params.get('role');
+  if (role) $('setup').classList.add('hide');
+  if (role === 'host') runHost();
+  else if (role === 'rep') runRep(+params.get('cls') || 1, +params.get('no') || 1);
+  else if (role === 'board') runBoard(+params.get('cls') || 0);
+})();
+</script>
+</body>
+</html>
