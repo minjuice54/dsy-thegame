@@ -360,6 +360,7 @@ const SFX = (() => {
     extra() { if (!on()) return; const t = at(); tone(1318, t, .15, 'sine', .25); tone(1760, t + .08, .2, 'sine', .2); },
     none() { if (!on()) return; const t = at(); tone(220, t, .35, 'sawtooth', .18, 160); tone(165, t + .3, .45, 'sawtooth', .18, 110); },
     tick() { if (!on()) return; tone(1500, at(), .05, 'square', .08); },
+    blip(k = 0) { if (!on()) return; const t = at(), f = 523 * Math.pow(2, k / 12 * 2); tone(f, t, .16, 'triangle', .45); tone(f * 1.5, t + .08, .22, 'sine', .35); },   // 또롱 (k가 클수록 높은 음)
     whoosh() { if (!on()) return; const t = at(); noise(t, .5, .25, 1500); tone(300, t, .5, 'sine', .25, 900); },
     hit() { if (!on()) return; const t = at(); tone(110, t, .5, 'sine', .7, 50); noise(t, .25, .35, 2000); },
     roll(sec = 1.5) { if (!on()) return; const t = at(); for (let x = 0; x < sec; x += .045) noise(t + x, .05, .08 + .2 * x / sec, 1200); setTimeout(() => this.hit(), sec * 1000); },
@@ -403,14 +404,14 @@ function rankScreen(el, st0) {
   if (step >= EV.CLASSES) { const ml = mvpLine(S, GAME_LIST.map(g => g.id).filter(id => S.done[id])); if (ml) el.append(ml); }
   if (prevStep >= 0 && step > prevStep) {                // 새로 공개된 반: 3·2·1등은 드럼롤 뒤에
     const pos = EV.CLASSES - step;
-    if (pos <= 2) { SFX.roll(1.5); if (pos === 0) setTimeout(() => { SFX.fanfare(); confetti(); }, 1600); } else SFX.hit();
+    if (pos <= 2) { SFX.roll(1.5); if (pos === 0) setTimeout(() => { SFX.fanfare(); confetti(); }, 1600); } else SFX.blip(EV.CLASSES - 1 - pos);
   }
 }
 // 게임 끝: ① 이번 게임 등수와 환산 점수 → (8초 뒤) ② 종합 순위와 변화(▲▼)
 const CONFIRM_STAGE_MS = 8000;
 function countUp(el, from, delay, dur = 700) {
   el.querySelectorAll('[data-n]').forEach((e, i) => { const n = +e.dataset.n, f0 = +(e.dataset.f || 0), t0 = performance.now() + (e.dataset.d ? +e.dataset.d : delay + i * 250);
-    const f = t => { if (!e.isConnected) return; const p = Math.min(1, Math.max(0, (t - t0) / dur)); e.textContent = Math.round(f0 + (n - f0) * p); if (p < 1) requestAnimationFrame(f); else SFX.tick(); }; requestAnimationFrame(f); });
+    const f = t => { if (!e.isConnected) return; const p = Math.min(1, Math.max(0, (t - t0) / dur)); e.textContent = Math.round(f0 + (n - f0) * p); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
 }
 function confirmScreen(el, cls) {
   const g = GAME(S.game), cv = gameScore(S, g), raw = S.raw[g.id] || {}, gr = ranksOf(cv);
@@ -422,18 +423,19 @@ function confirmScreen(el, cls) {
     h('div', { class: 'cs' }, g.type === 'race' ? `${(S.qn || {})[g.id] || 0}문제 진행 · ${g.max}점 만점으로 환산` : `1등 반 = ${g.max}점, 나머지는 비율대로`));
   const motion = g.id === 'motion';
   const t1 = h('div', { class: 'cfTab g1' }, ...['이번 게임', '반', motion ? '' : '원점수', '', '점수'].map(t => h('div', { class: 'hd' }, t)));
-  order7(cv).forEach((c, i) => { const d = `animation-delay:${.3 + (EV.CLASSES - 1 - i) * .3}s`;   // 7등부터 아래에서 위로
-    t1.append(h('div', { class: 'row' + (c === cls ? ' me' : '') + (gr[c] === 1 ? ' top' : '') },
+  const STEP1 = 450;                                   // 한 줄씩 또롱또롱 (7등부터 아래에서 위로)
+  order7(cv).forEach((c, i) => { const d = `animation-delay:${(300 + (EV.CLASSES - 1 - i) * STEP1) / 1000}s`;
+    t1.append(h('div', { class: 'row pop' + (c === cls ? ' me' : '') + (gr[c] === 1 ? ' top' : '') },
       h('div', { class: 'rk', style: d }, (gr[c] === 1 ? '♛ ' : '') + gr[c] + '등'), h('div', { class: 'cl', style: d }, c + '반'),
       h('div', { class: 'raw', style: d }, motion ? '' : String(Math.round((raw[c] || 0) * 10) / 10)), h('div', { class: 'ar', style: d }, motion ? '' : '→'),
-      h('div', { class: 'cv', style: d, 'data-n': cv[c], 'data-d': 500 + (EV.CLASSES - 1 - i) * 300 }, '0'))); });
+      h('div', { class: 'cv', style: d, 'data-n': cv[c], 'data-d': 450 + (EV.CLASSES - 1 - i) * STEP1 }, '0'))); });
   box1.append(t1);
   const ml = mvpLine(S, [g.id]); if (ml) box1.append(ml);
   if (!g.blind) box1.append(h('div', { class: 'cs next' }, '잠시 뒤 종합 순위가 나와요…'));
   else box1.append(h('div', { class: 'cs next', style: 'color:var(--gold)' }, '🔒 종합 순위는 최종 발표 때 공개해요!'));
   el.append(box1);
   countUp(t1, 0, 0);
-  setTimeout(() => SFX.whoosh(), 300); setTimeout(() => SFX.fanfare(), 300 + EV.CLASSES * 300 + 500);
+  for (let k = 0; k < EV.CLASSES; k++) setTimeout(() => k === EV.CLASSES - 1 ? SFX.fanfare() : SFX.blip(k), 300 + k * STEP1);
   if (g.blind) return;
   // ② 종합 순위
   setTimeout(() => {
@@ -441,14 +443,16 @@ function confirmScreen(el, cls) {
     el.innerHTML = '';
     const box2 = h('div', { class: 'confirm' }, h('div', { class: 'ct' }, '종합 순위'), h('div', { class: 'cs' }, `${GAME_LIST.filter(x => S.done[x.id]).length}개 게임 합계`));
     const t2 = h('div', { class: 'cfTab g2' }, ...['순위', '반', '지난 점수', `+ ${g.short}`, '종합', first ? '' : '변화'].map(t => h('div', { class: 'hd' }, t)));
-    order7(now.tot).forEach((c, i) => { const d = `animation-delay:${.2 + i * .15}s`, dr = prev.rank[c] - now.rank[c];
-      t2.append(h('div', { class: 'row' + (c === cls ? ' me' : '') + (now.rank[c] === 1 ? ' top' : '') },
+    const STEP2 = 400;
+    order7(now.tot).forEach((c, i) => { const d = `animation-delay:${(200 + (EV.CLASSES - 1 - i) * STEP2) / 1000}s`, dr = prev.rank[c] - now.rank[c];
+      t2.append(h('div', { class: 'row pop' + (c === cls ? ' me' : '') + (now.rank[c] === 1 ? ' top' : '') },
         h('div', { class: 'rk', style: d }, (now.rank[c] === 1 ? '♛ ' : '') + now.rank[c] + '등'), h('div', { class: 'cl', style: d }, c + '반'),
         h('div', { class: 'raw', style: d }, String(prev.tot[c])), h('div', { class: 'plus', style: d }, '+' + cv[c]),
-        h('div', { class: 'tt', style: d, 'data-n': now.tot[c], 'data-f': prev.tot[c] }, String(prev.tot[c])),
+        h('div', { class: 'tt', style: d, 'data-n': now.tot[c], 'data-f': prev.tot[c], 'data-d': 350 + (EV.CLASSES - 1 - i) * STEP2 }, String(prev.tot[c])),
         first ? h('div', {}) : h('div', { class: 'mv ' + (dr > 0 ? 'up' : dr < 0 ? 'down' : 'same'), style: d }, dr > 0 ? '▲' + dr : dr < 0 ? '▼' + -dr : '–'))); });
     box2.append(t2); el.append(box2);
-    countUp(t2, 0, 900, 900); SFX.whoosh(); setTimeout(() => SFX.hit(), 900 + EV.CLASSES * 250 + 900);
+    countUp(t2, 0, 0, 600); SFX.whoosh();
+    for (let k = 0; k < EV.CLASSES; k++) setTimeout(() => k === EV.CLASSES - 1 ? (SFX.hit(), SFX.fanfare()) : SFX.blip(k), 200 + k * STEP2);
   }, CONFIRM_STAGE_MS);
 }
 // 이번 게임 실시간 막대 (원점수)
