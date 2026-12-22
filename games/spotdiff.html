@@ -294,10 +294,12 @@ window.__sd = { get marks() { return marks; }, get phase() { return phase; }, HI
 <script>/* 학생 연습용(?solo): 대표 버튼은 숨기고 연습만 */
 if (new URLSearchParams(location.search).has('solo')) {
   document.documentElement.classList.add('solo');
-  addEventListener('DOMContentLoaded', () => {                    // 어느 화면에서든 연습 목록으로
-    const home = document.createElement('a'); home.href = '../practice.html'; home.textContent = '← 연습 목록'; home.id = 'soloHome';
-    home.style.cssText = 'position:fixed;left:50%;top:7px;transform:translateX(-50%);z-index:9999;padding:7px 16px;border-radius:999px;background:rgba(20,16,10,.92);border:1px solid #c99a3c;color:#f3d27f;font:800 14px/1 "Pretendard","Malgun Gothic",sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.5)';
-    document.body.append(home);
+  addEventListener('load', () => {                               // 연습이 끝나면 '처음으로' → 연습 목록
+    const go = () => { location.href = '../practice.html'; };
+    ['home', 'rsBtn'].forEach(id => { const b = document.getElementById(id); if (b) { b.onclick = go; b.textContent = '연습 목록으로'; } });
+    if (document.getElementById('startOv') && typeof window.home === 'function') window.home = go;            // 머토쿠 '연습 끝!' → 처음으로
+    const menu = document.getElementById('menu'), toMenu = document.getElementById('toMenu');                  // 모션 게임: 게임 고르는 화면에 버튼
+    if (menu && toMenu) { const b = document.createElement('button'); b.className = 'sub'; b.textContent = '← 연습 목록으로'; b.style.marginTop = '14px'; b.onclick = go; menu.append(b); }
   });
   const st = document.createElement('style'); st.textContent = '.solo #reps, .solo #repBtns, .solo .modes { display: none !important; }'; document.head.append(st);
   
