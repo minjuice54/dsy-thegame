@@ -173,7 +173,7 @@ function runHost() {
 
   // ---- 경기 흐름 ----
   function selectGame(id) {
-    S.game = id; S.run++; S.phase = 'ready'; S.paused = false; S.race = null; S.gameEnd = 0; S.feed = [];
+    S.game = id; S.run++; S.phase = 'ready'; S.joins = {}; S.paused = false; S.race = null; S.gameEnd = 0; S.feed = [];
     S.raw[id] = {}; S.qn[id] = 0; S.mvp[id] = {};        // 다시 하면 그 게임 점수는 새로
     if (id === 'motion') S.motion = {};
     delete S.done[id]; S.doneOrder = S.doneOrder.filter(x => x !== id);
@@ -211,6 +211,24 @@ function runHost() {
     lastSeen[m.id] = now();
     if (m.k === 'hb') return;
     if (m.k === 'hello') { publish(); return; }
+    if (m.k === 'join') {                                  // 링크 하나로 입장: 학번(4자리 2반번호)으로 반을, 자리는 비어 있는 순서대로
+      const sid = String(m.sid || '').trim(), name = String(m.name || '').trim().slice(0, 12);
+      S.joins = S.joins || {};
+      const fail = err => { S.joins[m.id] = { err, run: S.run, t: now() }; publish(); };
+      if (!S.game || !['ready', 'play'].includes(S.phase)) return fail('진행자가 게임을 고르면 입장할 수 있어요');
+      if (PLUGINS[S.game] && PLUGINS[S.game].noLogin) return fail('이번 게임은 크롬북을 쓰지 않아요');
+      if (!/^2[1-9]\d\d$/.test(sid) || +sid[1] > EV.CLASSES) return fail('학번 4자리를 확인해 주세요 (예: 2301 = 3반 1번)');
+      const cls = +sid[1];
+      let seat = 0;
+      for (let n = 1; n <= EV.SEATS && !seat; n++) { const r = S.reps[repId(cls, n)]; if (r && r.run === S.run && r.sid === sid) seat = n; }   // 다시 들어온 학생은 같은 자리
+      for (let n = 1; n <= EV.SEATS && !seat; n++) { const id = repId(cls, n), r = S.reps[id]; if (!(r && r.run === S.run && online(id))) seat = n; }
+      if (!seat) return fail(`${cls}반 대표 ${EV.SEATS}명이 이미 입장했어요`);
+      const id = repId(cls, seat), r = S.reps[id] = S.reps[id] || {};
+      Object.assign(r, { cls, sid, name, run: S.run, used: 0, lock: 0, ok: false });
+      lastSeen[id] = now();
+      S.joins[m.id] = { cls, seat, run: S.run, t: now() };
+      publish(); return;
+    }
     if (m.k === 'login') {
       const [cls] = m.id.split('-');
       const r = S.reps[m.id] = S.reps[m.id] || {};
@@ -549,8 +567,10 @@ function runRep(cls, seat) {
     T.send({ k: 'login', id, sid, name }); sentLogin = Date.now(); $('loginMsg').textContent = '입장하는 중…';
   };
   ['loginSid', 'loginName'].forEach(k => $(k).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) $('loginGo').click(); }));
+  const auto = params.has('auto'), myRun = +params.get('run') || 0;
   function draw() {
     if (!S) return;
+    if (auto && S.run !== myRun) { goJoin(); return; }          // 다음 게임: 다시 학번 입력 화면으로
     const g = GAME(S.game), P = PLUGINS[S.game], me = S.reps[id];
     const inRun = me && me.run === S.run;
     $('rGame').textContent = g ? g.area + ' · ' + g.name : 'DSY : THE GAME';
@@ -581,6 +601,47 @@ function runRep(cls, seat) {
     }
   }
   onState(draw); setInterval(draw, 250);
+}
+
+// =====================================================================
+//  대표 입장 (링크 하나): 학번 4자리 + 이름 → 진행자가 반·자리를 정해 준다
+// =====================================================================
+const keepParams = () => { const q = new URLSearchParams(); ['local', 'fast', 'db'].forEach(k => { if (params.has(k)) q.set(k, params.get(k)); }); return q; };
+function goJoin() { const q = keepParams(); q.set('role', 'rep'); location.replace('?' + q.toString()); }
+function runJoin() {
+  document.body.classList.add('role-rep');
+  $('rep').classList.remove('hide');
+  $('rSeat').textContent = '대표 입장'; connBadge($('rConn'));
+  let dev; try { dev = sessionStorage.getItem('dsy-dev'); } catch (e) {}
+  if (!dev) { dev = 'd-' + Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('dsy-dev', dev); } catch (e) {} }
+  T.send({ k: 'hello', id: dev }); T.heartbeat(dev); setInterval(() => T.heartbeat(dev), 4000);
+  $('loginSid').placeholder = '학번 4자리 (예: 2301)'; $('loginSid').maxLength = 4;
+  let sentAt = 0;
+  $('loginGo').onclick = () => {
+    const sid = $('loginSid').value.trim(), name = $('loginName').value.trim();
+    if (!/^\d{4}$/.test(sid)) { $('loginMsg').textContent = '학번 4자리를 숫자로 입력해 주세요 (예: 2301)'; return; }
+    if (!name) { $('loginMsg').textContent = '이름을 입력해 주세요'; return; }
+    T.send({ k: 'join', id: dev, sid, name }); sentAt = Date.now(); $('loginMsg').textContent = '입장하는 중…';
+  };
+  ['loginSid', 'loginName'].forEach(k => $(k).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) $('loginGo').click(); }));
+  function draw() {
+    if (!S) return;
+    const g = GAME(S.game), P = PLUGINS[S.game];
+    $('rGame').textContent = g && S.phase !== 'lobby' ? g.area + ' · ' + g.name : 'DSY : THE GAME';
+    const open = g && ['ready', 'play'].includes(S.phase) && !(P && P.noLogin);
+    $('login').classList.toggle('hide', !open);
+    if (open) $('loginGame').textContent = g.name;
+    const main = $('rMain');
+    if (!open) { const t = g && P && P.noLogin && ['ready', 'play'].includes(S.phase) ? ['신체영역', '신체영역은 전자칠판 카메라 앞에서 진행돼요. 크롬북은 쉬어요!'] : ['대기 중', '진행자가 게임을 고르면 학번과 이름을 넣고 입장해요'];
+      if (main.dataset.t !== t[0]) { main.innerHTML = `<div class="lobby"><div class="logo">${t[0]}</div><p>${t[1]}</p></div>`; main.dataset.t = t[0]; } }
+    else { main.innerHTML = ''; main.dataset.t = ''; }
+    const j = (S.joins || {})[dev];
+    if (j && j.run === S.run && j.t >= sentAt - 2000 && sentAt) {
+      if (j.err) { $('loginMsg').textContent = j.err; sentAt = 0; }
+      else { const q = keepParams(); q.set('role', 'rep'); q.set('cls', j.cls); q.set('seat', j.seat); q.set('auto', '1'); q.set('run', S.run); location.replace('?' + q.toString()); }
+    } else if (sentAt && Date.now() - sentAt > 5000) { $('loginMsg').textContent = '연결을 확인하고 다시 눌러 주세요'; sentAt = 0; }
+  }
+  onState(draw); setInterval(draw, 300);
 }
 
 // =====================================================================
@@ -689,6 +750,7 @@ function boot() {
   if (!role) { $('setup').classList.remove('hide'); return setupScreen(); }
   if (role === 'host') runHost();
   else if (role === 'board') runBoard(+params.get('cls') || 1);
+  else if (role === 'rep' && !params.get('cls')) runJoin();
   else if (role === 'rep') runRep(+params.get('cls') || 1, +params.get('seat') || 1);
 }
 function setupScreen() {
@@ -696,6 +758,7 @@ function setupScreen() {
   for (let n = 1; n <= EV.SEATS; n++) $('sSeat').add(new Option(n + '번 자리', n));
   try { const last = JSON.parse(localStorage.getItem('devilsplan-seat') || 'null'); if (last) { $('sCls').value = last.cls; $('sSeat').value = last.seat; } } catch (e) {}
   $('dbUrl').value = dbUrl; connBadge($('sConn'));
+  { const q = keepParams(); q.set('role', 'rep'); $('joinLink').href = '?' + q.toString(); }
   $('saveDb').onclick = () => { try { localStorage.setItem(DB_KEY, $('dbUrl').value.trim()); } catch (e) {} location.reload(); };
   const go = (role, extra) => { location.search = new URLSearchParams({ role, ...extra }).toString(); };
   $('goHost').onclick = () => go('host');
