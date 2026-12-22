@@ -1,6 +1,6 @@
 // =====================================================================
 //  관찰영역 · 달라진 그림 찾기 (선착순)
-//  60초 외우기 → 5초 암실 → 120초 찾기. 5군데를 모두 맞게 표시해 먼저 제출한 대표가 1등.
+//  60초 외우기 → 암실 6.9초(커튼 닫힘 0.8 + 닫힌 채 5 + 걷힘 1.1) → 120초 찾기. 5군데를 모두 맞게 표시해 먼저 제출한 대표가 1등.
 //  2번 기회, 틀리면 20초 대기(몇 개 맞았는지는 알려주지 않음).
 // =====================================================================
 (() => {
@@ -9,7 +9,7 @@ const SPOT_HITS = {"03_rep1_round1_classroom_front": [{"x": 0.6459, "y": 0.101, 
 // 장면 순서: 쉬운 것부터 섞어서 (반별·대표별 구분 없이 28명이 같은 장면)
 const ORDER = [0, 3, 6, 9, 1, 4, 7, 10, 2, 5, 8, 11].map(i => SPOT_SCENES[i]);
 const FAST = params.has('fast');                        // 시험용: 시간 짧게
-const TRIES = 2, LOCK_MS = FAST ? 3000 : 20000, MEM_MS = FAST ? 3000 : 60000, DARK_MS = FAST ? 2400 : 3100, FIND_MS = FAST ? 30000 : 120000, MAX_MARKS = 5, AR = 941 / 1672;
+const TRIES = 2, LOCK_MS = FAST ? 3000 : 20000, MEM_MS = FAST ? 3000 : 60000, DARK_MS = FAST ? 2400 : 6900, FIND_MS = FAST ? 30000 : 120000, MAX_MARKS = 5, AR = 941 / 1672;
 const CURTAIN_MS = 800, OPEN_MS = 1100, GRACE_MS = 1500, REVEAL_MS = FAST ? 3000 : 10000;   // 커튼 닫힘·열림 0.8초, 시간 끝난 뒤 자동 제출 받아 주기, 정답 공개 10초
 const IMG = (name, ab) => `assets/spot/${name}_${ab}.webp`;
 const STEPS = [{ ms: MEM_MS, accept: false, label: '외우기' }, { ms: DARK_MS, accept: false, label: '암실' }, { ms: FIND_MS + GRACE_MS, accept: true, reset: true, label: '찾기' }];

@@ -107,7 +107,7 @@
     <div style="color:var(--mute)">사진을 잘 기억해 두었다가, 달라진 곳 5개를 찾아 X 표시해요</div>
     <div class="steps">
       <div><b>① 외우기 · <span id="memTxt"></span></b>사진 한 장을 보여줘요. 물건의 색, 위치, 방향을 잘 기억해요.</div>
-      <div><b>② 암실 · 3초</b>빨간 커튼이 닫혔다 열리면 달라진 사진이 나와요.</div>
+      <div><b>② 암실 · 약 7초</b>빨간 커튼이 닫혔다 열리면 달라진 사진이 나와요.</div>
       <div><b>③ 찾기 · 1분</b>달라진 곳을 눌러 X 표시해요. 최대 5개, 다시 누르면 지워져요.</div>
     </div>
     <div class="row"><button class="pri" id="practiceBtn">연습하기 (2장)</button></div>
@@ -140,7 +140,7 @@
 const FAST = new URLSearchParams(location.search).has('fast');   // 점검용: 시간을 짧게
 const MEM_MAIN = 60, MEM_PRACTICE = 30;   // 외우는 시간: 대표 60초, 연습 30초 (원작 120초)
 let MEM_SEC = FAST ? 2 : MEM_MAIN;
-const DARK_SEC = FAST ? 2.4 : 3.1;  // 암실: 커튼 닫힘 0.8초 → 암실 1.5초 → 열림 0.8초
+const DARK_SEC = FAST ? 2.4 : 6.9;  // 암실: 커튼 닫힘 0.8초 → 닫힌 채 5초 → 걷힘 1.1초
 const FIND_SEC = FAST ? 8 : 60;    // 찾는 시간
 const MAX_MARKS = 5, POINT = 20;
 const PRACTICE = ['01_practice_classroom_back', '02_practice_school_shop'];
