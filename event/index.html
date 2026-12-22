@@ -300,8 +300,13 @@
   .flGrid .fl img { max-width: 100%; max-height: 100%; }
   .flGrid .fl.sel { outline: 5px solid var(--gold); } .flGrid .fl.ok { outline: 5px solid var(--green); } .flGrid .fl.no { outline: 5px solid var(--red); }
   .flGrid.locked .fl { opacity: .55; }
+  /* 국기 보기: 남은 높이를 줄 수만큼 나눠 써서 스크롤 없이 한 화면에 (크롬북·전자칠판 공통) */
+  .flStage > .flGrid:not(.hide) { flex: 1 1 0; min-height: 0; grid-auto-rows: minmax(0, 1fr); max-width: none; }
+  .flStage > .flGrid .fl { aspect-ratio: auto; min-height: 0; overflow: hidden; }
+  .flStage > .flGrid .fl img { width: 100%; height: 100%; object-fit: contain; }
   .flInfo { display: flex; flex-direction: column; gap: 1.6vh; } .flBoard .qno { font-size: 1.3vw; color: var(--mute); } .flBoard .timer { font-size: 4.4vw; font-weight: 900; color: var(--gold); } .flBoard #fSub { font-size: 1.2vw; }
-  .flRep { display: grid; grid-template-columns: 1fr 280px; gap: 16px; height: calc(100vh - 100px); }
+  .flRep { display: grid; grid-template-columns: 1fr 280px; gap: 16px; height: calc(100vh - 96px); min-height: 0; }
+  .flRep .flStage { justify-content: flex-start; }
   .flRep .flPhase { font-size: 24px; } .flRep .flBig { width: min(60vw, 70vh); } .flRep .flapMsg { font-size: 90px; } .flRep .flGrid { max-width: 100%; }
   .flRep .timer { font-size: 44px; font-weight: 900; color: var(--gold); } .flRep .cnt { font-size: 20px; font-weight: 800; }
 
