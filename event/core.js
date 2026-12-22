@@ -496,6 +496,7 @@ function runBoard(cls) {
     const g = GAME(S.game), P = PLUGINS[S.game];
     $('bGame').textContent = g && S.phase !== 'lobby' ? g.area + ' · ' + g.name : (S.phase === 'rank' ? (S.rankKind === 'final' ? '최종 순위 발표' : '중간 순위 발표') : '최강반을 가려라');
     $('board').classList.toggle('lobbyMode', S.phase === 'lobby' || !g && S.phase !== 'rank');
+    $('board').classList.toggle('centerMode', S.phase === 'ready' || S.phase === 'over');      // 안내·점수 확정: 오른쪽 칸 없이 화면 가운데
     $('bTimer').textContent = S.phase === 'play' && S.gameEnd ? (S.paused ? '일시정지' : fmtTime(S.gameEnd - hostNow())) : '';
     const main = $('bMain'), side = $('bSide');
     const key = S.phase + ':' + S.game + ':' + S.run;
@@ -516,12 +517,14 @@ function runBoard(cls) {
       if (mounted !== key) { main.innerHTML = ''; P.board.mount(main, cls); mounted = key; }
       P.board.update(main, cls);
     }
-    if (S.phase === 'over') { side.innerHTML = ''; barMem.g = null; } else liveBars(side, cls, barMem);
+    if (S.phase === 'over' || S.phase === 'ready') { side.innerHTML = ''; barMem.g = null; } else liveBars(side, cls, barMem);
     raceToasts(toastMem);
-    if (S.phase === 'ready') {
-      const seats = h('div', { class: 'seats' }, h('h3', {}, '우리 반 대표'));
-      for (let n = 1; n <= EV.SEATS; n++) { const r = S.reps[repId(cls, n)]; seats.append(h('div', {}, `${n}번 자리 · `, r && r.run === S.run ? h('b', {}, r.sid + ' ' + r.name) : h('span', { class: 'mute' }, '입장 전'))); }
-      side.append(seats);
+    if (S.phase === 'ready' && !(P && P.noLogin)) {             // 우리 반 대표 입장 현황: 안내문 아래 가운데
+      const lob = main.querySelector('.lobby'); let seats = main.querySelector('.seats');
+      if (lob && !seats) { seats = h('div', { class: 'seats' }); lob.append(seats); }
+      if (seats) { seats.innerHTML = '';
+        for (let n = 1; n <= EV.SEATS; n++) { const r = S.reps[repId(cls, n)], in_ = r && r.run === S.run;
+          seats.append(h('div', { class: 'seat' + (in_ ? ' in' : '') }, h('small', {}, n + '번 자리'), in_ ? h('b', {}, r.sid + ' ' + r.name) : h('span', {}, '입장 전'))); } }
     }
     solvedOverlay(cls, null);
   }
