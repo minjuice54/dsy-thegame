@@ -186,7 +186,7 @@
   @keyframes toastOut { to { opacity: 0; transform: translateY(-14px); } }
 
   /* 게임 끝: 점수 확정 */
-  .confirm { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2vh; }
+  .confirm { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 5vh; gap: 1.2vh; }
   .confirm .ct { font-size: 3.4vw; font-weight: 900; color: var(--gold); } .confirm .cs { font-size: 1.2vw; color: var(--mute); margin-top: -1vh; }
   .cfTab { display: grid; grid-template-columns: max-content; gap: .7vh; font-size: 2vw; font-weight: 900; margin-top: 1vh; }
   .cfTab .row { display: grid; grid-template-columns: var(--cols); column-gap: 1vw; align-items: center; }
@@ -203,7 +203,9 @@
   @keyframes popIn { 0% { opacity: 0; transform: rotateX(-85deg); } 60% { opacity: 1; transform: rotateX(12deg); } 100% { opacity: 1; transform: none; } }   /* 뒤로 누워 있던 칸이 젖혀지며 탁 */
   .cfTab .row.pop, .rankRow { transform-origin: 50% 100%; }
   .cfTab, .rankList { perspective: 700px; }
-  .cfTab.g1 { --cols: 9vw 7vw 7vw 3vw 9vw; }
+  .cfTab.g1 { --cols: 9vw 7vw 8vw 6vw 9vw; gap: 1vh; }   /* ② 종합 순위 표와 같은 너비·줄 높이 */
+  .cfTab.g1 .row:not(.hdr) { height: 6.2vh; padding: 0 .8vw; }
+  .cfTab .row.hdr { padding: 0 .8vw; height: 3vh; }
   .cfTab .rk { color: var(--silver); } .cfTab .row.top .rk, .cfTab .row.top .cl { color: var(--gold); }
   .cfTab .row.top { text-shadow: 0 0 24px rgba(243,210,127,.45); }
   .cfTab .row.me .cl { text-decoration: underline 3px var(--gold); text-underline-offset: 6px; }
@@ -211,13 +213,14 @@
   .cfTab.g2 .raw { font-size: 1.6vw; }
   .cfTab.g2 { --cols: 9vw 7vw 8vw 9vw 6vw; }
   .cfTab .swap { position: relative; }
+  .cfTab.g2 { gap: 1vh; }
   .cfTab .swap .row { position: absolute; left: 0; right: 0; height: 6.2vh; padding: 0 .8vw; border-radius: 12px; transition: top .9s cubic-bezier(.5, 0, .25, 1), background .4s, opacity .4s, box-shadow .4s; }
   .cfTab .swap .row .plus { opacity: 0; transform: translateX(-1vw); transition: opacity .25s, transform .25s; } .cfTab .swap .row .plus.on { opacity: 1; transform: none; }
   .cfTab .swap .row.rise { background: rgba(110,231,160,.14); box-shadow: 0 0 0 2px rgba(110,231,160,.55); }
   .cfTab .swap .row.fall { opacity: .55; }
   .confirm { position: relative; }
-  .cfTab .swap .row.flash { animation: goldFlash 1.2s ease-out; }
-  @keyframes goldFlash { 0% { box-shadow: 0 0 0 2px rgba(243,210,127,.4); } 30% { box-shadow: 0 0 0 3px var(--gold), 0 0 50px rgba(243,210,127,.8); background: rgba(243,210,127,.25); } 100% { box-shadow: 0 0 0 2px rgba(110,231,160,.55); } }
+  .cfTab .swap .row.flash { animation: goldFlash 1.2s ease-out; background: rgba(243,210,127,.2); box-shadow: 0 0 0 3px var(--gold), 0 0 28px rgba(243,210,127,.45); opacity: 1; }
+  @keyframes goldFlash { 0% { box-shadow: 0 0 0 2px rgba(243,210,127,.4); } 30% { box-shadow: 0 0 0 3px var(--gold), 0 0 50px rgba(243,210,127,.8); background: rgba(243,210,127,.25); } 100% { box-shadow: 0 0 0 3px var(--gold), 0 0 28px rgba(243,210,127,.45); background: rgba(243,210,127,.2); } }
   .stamp2 { position: absolute; right: 18%; top: 18%; border: .4vw solid #ff6b5b; color: #ff6b5b; font-size: 4vw; font-weight: 900; padding: .2vh 1.4vw; letter-spacing: .1em; transform: rotate(-12deg); animation: stampIn .45s cubic-bezier(.3, 1.6, .5, 1) both; text-shadow: 0 0 20px rgba(255,107,91,.4); }
   @keyframes stampIn { 0% { opacity: 0; transform: rotate(-12deg) scale(2.6); } 100% { opacity: 1; transform: rotate(-12deg) scale(1); } }
   .confirm .next { margin-top: 1.5vh; animation: blink 1.4s infinite; }
@@ -468,15 +471,15 @@
 
 <div id="reveal" class="hide"><div class="card"><div class="stamp" id="rvStamp">정답</div><div class="lab">THE ANSWER IS</div><div class="ans" id="rvAns"></div><div class="by" id="rvBy"></div><div class="me" id="rvMe"></div></div></div>
 
-<script src="assets/flags-data.js?v=20261223130550"></script>
-<script src="core.js?v=20261223130550"></script>
-<script src="games/word.js?v=20261223130550"></script>
-<script src="games/cube.js?v=20261223130550"></script>
-<script src="games/spot.js?v=20261223130550"></script>
-<script src="games/murdoku.js?v=20261223130550"></script>
-<script src="games/flags.js?v=20261223130550"></script>
-<script src="games/motion.js?v=20261223130550"></script>
-<script src="guide.js?v=20261223130550"></script>
+<script src="assets/flags-data.js?v=20261223131652"></script>
+<script src="core.js?v=20261223131652"></script>
+<script src="games/word.js?v=20261223131652"></script>
+<script src="games/cube.js?v=20261223131652"></script>
+<script src="games/spot.js?v=20261223131652"></script>
+<script src="games/murdoku.js?v=20261223131652"></script>
+<script src="games/flags.js?v=20261223131652"></script>
+<script src="games/motion.js?v=20261223131652"></script>
+<script src="guide.js?v=20261223131652"></script>
 <script>boot();</script>
 </body>
 </html>
