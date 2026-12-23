@@ -16,7 +16,7 @@ const GAME_LIST = [
   { id: 'spot', name: '달라진 그림 찾기', short: '그림', area: '관찰영역', type: 'race', max: 100, perQ: 1 },
   { id: 'cube', name: '큐브 세기', short: '큐브', area: '수리영역', type: 'race', max: 100, perQ: 3 },
   { id: 'motion', name: '모션 게임 6종', short: '신체', area: '신체영역', type: 'sum', untimed: true, max: 200 },
-  { id: 'word', name: '히든 워드', short: '워드', area: '언어영역', type: 'race', max: 100, perQ: 7 },
+  { id: 'word', name: '히든 워드', short: '워드', area: '언어영역', type: 'race', max: 100, perQ: 7, rel: true },   // rel: 1등 반 = 만점, 나머지는 비율
   { id: 'murdoku', name: '머토쿠', short: '머토쿠', area: '추리영역', type: 'race', max: 100, perQ: 3, blind: true, ms: 20 * 60 * 1000 }
 ];
 const MEDAL = ['🥇', '🥈', '🥉'];
@@ -49,7 +49,7 @@ function ranksOf(values) {
 //  신체: 6종 각각 1등 반 = 1로 놓고 평균 × 만점(200)
 function gameScore(S, g) {
   const raw = (S.raw || {})[g.id] || {}, out = {};
-  if (g.type === 'race') {
+  if (g.type === 'race' && !g.rel) {
     const qn = (S.qn || {})[g.id] || 0;
     for (const c of CLS()) out[c] = qn ? Math.round((raw[c] || 0) / (qn * g.perQ) * g.max) : 0;
   } else if (g.id === 'motion') {
@@ -438,7 +438,7 @@ function confirmScreen(el, cls) {
   // ① 이번 게임
   el.innerHTML = '';
   const box1 = h('div', { class: 'confirm' }, h('div', { class: 'ct' }, `${g.name} 결과`),
-    h('div', { class: 'cs' }, g.type === 'race' ? `${(S.qn || {})[g.id] || 0}문제 진행 · ${g.max}점 만점으로 환산` : `1등 반 = ${g.max}점, 나머지는 비율대로`));
+    h('div', { class: 'cs' }, g.type === 'race' && !g.rel ? `${(S.qn || {})[g.id] || 0}문제 진행 · ${g.max}점 만점으로 환산` : `1등 반 = ${g.max}점, 나머지는 비율대로`));
   const motion = g.id === 'motion';
   const t1 = h('div', { class: 'cfTab g1' }, h('div', { class: 'row hdr' }, ...['이번 게임', '반', motion ? '' : '원점수', '', '점수'].map(t => h('div', { class: 'hd' }, t))));
   const STEP1 = 450;                                   // 한 줄씩 또롱또롱 (7등부터 아래에서 위로)
@@ -516,7 +516,7 @@ function liveBars(el, myCls, mem) {
     if (vals[c] > mem.v[c]) { const p = h('div', { class: 'plus' }, '+' + Math.round((vals[c] - mem.v[c]) * 10) / 10); r.append(p); setTimeout(() => p.remove(), 1700); }
     mem.v[c] = vals[c]; });
   mem.box.style.display = 'flex'; mem.box.style.flexDirection = 'column';
-  mem.info.textContent = g.type === 'race' ? (g.perQ === 3 ? '문제마다 🥇+3 · 🥈+2 · 🥉+1' : g.id === 'word' ? '1등만 점수 · 힌트가 적을수록 높은 점수 (7→1)' : '문제마다 1등만 +1') + ` · 게임이 끝나면 ${g.max}점 만점으로 환산돼요` : '게임이 끝나면 1등 반 기준으로 환산돼요';
+  mem.info.textContent = g.type === 'race' ? (g.perQ === 3 ? '문제마다 🥇+3 · 🥈+2 · 🥉+1' : g.id === 'word' ? '1등만 점수 · 힌트가 적을수록 높은 점수 (7→1)' : '문제마다 1등만 +1') + (g.rel ? ` · 게임이 끝나면 1등 반 = ${g.max}점으로 환산돼요` : ` · 게임이 끝나면 ${g.max}점 만점으로 환산돼요`) : '게임이 끝나면 1등 반 기준으로 환산돼요';
 }
 // 아래 종합 띠
 function totalFoot(el, myCls) {
