@@ -961,6 +961,37 @@ $('again').onclick = () => {
 };
 $('toMenu').onclick = () => { show('result', false); show('menu', true); state = 'menu'; };
 
+// ===== 행사 앱(?event): 진행자 화면이 게임과 라운드를 고른다 =====
+if (new URLSearchParams(location.search).has('event')) {
+  document.documentElement.classList.add('eventCtl');
+  const st = document.createElement('style');
+  st.textContent = 'html.eventCtl #games, html.eventCtl #again, html.eventCtl #toMenu, html.eventCtl #fs { display: none !important; } #waitNote { font-size: 30px; color: #ffcc33; font-weight: 900; margin-top: 24px; }';
+  document.head.append(st);
+  const wn = document.createElement('p'); wn.id = 'waitNote'; wn.textContent = '⏳ 진행자 화면에서 게임을 시작하면 시작돼요'; $('menu').append(wn);
+  const KEY = 'dsy-motion-match';
+  const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify({ gid: game && game.id, round: MATCH.round, scores: MATCH.scores, details: MATCH.details })); } catch (e) {} };
+  const fin0 = finish; finish = function () { fin0(); save(); if (MATCH.round === 1 && MATCH.scores.length === 1) $('resDetail').textContent += ' · 진행자가 2라운드를 시작해요'; };
+  const stop = () => { state = 'menu'; ['hud', 'result', 'zoomBox', 'standTip'].forEach(id => show(id, false)); msg('', ''); show('menu', true); };
+  addEventListener('message', e => {
+    const d = e.data || {}; if (d.type !== 'motion-cmd') return;
+    if (!d.game) { stop(); return; }
+    const g = GAMES.find(x => x.id === d.game); if (!g) return;
+    MATCH.practice = false;
+    if (d.round === 2) {
+      let sv = null; try { sv = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) {}
+      if (sv && sv.gid === g.id && sv.scores && sv.scores.length >= 1) {
+        MATCH.round = 2; MATCH.scores = sv.scores.slice(0, 1); MATCH.details = (sv.details || []).slice(0, 1); choose(g, true);
+      } else { choose(g); msg('', '이 전자칠판에는 1라운드 기록이 없어 1라운드부터 해요'); }
+    } else choose(g);
+  });
+  let last = '';
+  setInterval(() => {
+    const nm = game ? game.name : '';
+    const text = state === 'menu' ? '대기' : state === 'loading' ? '카메라 준비' : state === 'result' ? `${nm} ${MATCH.round}R 끝` : state === 'calib' ? `${nm} ${MATCH.round}R 자세 맞추는 중` : `${nm} ${MATCH.round}R 진행 중`;
+    if (text !== last && window.parent !== window) { last = text; window.parent.postMessage({ type: 'motion-state', text }, '*'); }
+  }, 700);
+}
+
 async function choose(g, keepRound) {
   if (!keepRound) { MATCH.round = 1; MATCH.scores = []; MATCH.details = []; }
   game = g; show('menu', false); show('result', false);

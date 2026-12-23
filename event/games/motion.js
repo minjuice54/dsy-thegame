@@ -6,8 +6,9 @@
 (() => {
 const GAMES = [['heart', '마음 바구니'], ['mole', '두더지 잡기'], ['dodge', '장애물 피하기'], ['fruit', '나쁜 말 자르기'], ['wall', '벽 통과하기'], ['coopwall', '협동 벽 통과하기(×2)']];
 const host = {
-  start(ctx) { ctx.S.motion = {}; },
+  start(ctx) { ctx.S.motion = {}; ctx.S.mstate = {}; ctx.S.motionCmd = { seq: 0, game: null, round: 0 }; },
   onMsg(ctx, m) {
+    if (m.k === 'motionState' && /^board-\d+$/.test(m.id)) { const S = ctx.S; S.mstate = S.mstate || {}; S.mstate[m.id.split('-')[1]] = m.text; ctx.publish(); return; }
     if (m.k !== 'motion' || !/^board-\d+$/.test(m.id)) return;
     const cls = +m.id.split('-')[1], S = ctx.S;
     S.motion = S.motion || {}; S.motion[cls] = S.motion[cls] || {};
@@ -21,23 +22,46 @@ const host = {
 PLUGINS.motion = {
   host,
   noLogin: true,                                           // 대표 크롬북은 쓰지 않음
-  hostView(el, S) {
+  hostView(el, S, ctx) {
+    // 진행자가 7개 반 전자칠판의 모션 게임을 한꺼번에 시작한다 (게임 → 1라운드 → 2라운드)
+    if (S.phase === 'play') {
+      const cmd = S.motionCmd || {}, go = (game, round) => { S.motionCmd = { seq: (cmd.seq || 0) + 1, game, round }; ctx.publish(); };
+      const box = h('div', { class: 'mctl' }, h('div', { class: 'mnow' }, cmd.game ? `지금: ${(GAMES.find(g => g[0] === cmd.game) || [])[1]} · ${cmd.round}라운드` : '지금: 대기 화면'));
+      for (const [id, name] of GAMES) {
+        const done = CLS().filter(c => ((S.motion || {})[c] || {})[id] != null).length;
+        const b1 = h('button', { class: cmd.game === id && cmd.round === 1 ? 'on' : '' }, '1라운드 시작'), b2 = h('button', { class: cmd.game === id && cmd.round === 2 ? 'on' : '' }, '2라운드 시작');
+        b1.addEventListener('pointerdown', () => go(id, 1)); b2.addEventListener('pointerdown', () => go(id, 2));
+        box.append(h('div', { class: 'mrow' }, h('b', {}, name.replace('(×2)', '')), b1, b2, h('span', { class: 'mute' }, done ? `점수 ${done}/${EV.CLASSES}반` : '')));
+      }
+      const stop = h('button', { class: 'danger' }, '모든 전자칠판 대기 화면으로'); stop.addEventListener('pointerdown', () => go(null, 0));
+      box.append(stop);
+      const st = h('div', { class: 'mst' }); for (const c of CLS()) st.append(h('span', {}, `${c}반 ${(S.mstate || {})[c] || '-'}`));
+      box.append(st); el.append(box);
+    }
     const t = h('table', { class: 'mtab' }, h('tr', {}, h('th', {}, '반'), ...GAMES.map(g => h('th', {}, g[1]))));
     for (let c = 1; c <= EV.CLASSES; c++) t.append(h('tr', {}, h('td', {}, c + '반'), ...GAMES.map(g => h('td', {}, String(((S.motion || {})[c] || {})[g[0]] ?? '-')))));
     el.append(t);
   },
   board: {
     mount(el, cls) {
-      const f = h('iframe', { src: '../games/motion.html?event=1', class: 'mtFrame', allow: 'camera; fullscreen' });
+      const f = h('iframe', { src: '../games/motion.html?event=1', class: 'mtFrame', allow: 'camera; fullscreen; autoplay' });
       el.append(f);
+      this.frame = f; this.ready = false; this.seq = ((S && S.motionCmd) || {}).seq || 0;   // 새로 열었을 때 지난 명령은 다시 하지 않음
+      f.addEventListener('load', () => { this.ready = true; });
+      this.lastText = '';
       this.onMsg = e => {
         if (!el.isConnected) return removeEventListener('message', this.onMsg);
-        const d = e.data || {}; if (d.type !== 'motion-result' || e.source !== f.contentWindow) return;
+        const d = e.data || {}; if (e.source !== f.contentWindow) return;
+        if (d.type === 'motion-state') { if (d.text !== this.lastText) { this.lastText = d.text; T.send({ k: 'motionState', id: 'board-' + cls, text: d.text }); } return; }
+        if (d.type !== 'motion-result') return;
         const r = d.result; T.send({ k: 'motion', id: 'board-' + cls, game: r.id, name: r.name, score: r.classScore });
       };
       addEventListener('message', this.onMsg);
     },
-    update() {}
+    update() {
+      const cmd = (S && S.motionCmd) || {};
+      if (this.ready && cmd.seq && cmd.seq !== this.seq) { this.seq = cmd.seq; try { this.frame.contentWindow.postMessage({ type: 'motion-cmd', game: cmd.game, round: cmd.round }, '*'); } catch (e) {} }
+    }
   },
   rep: { mount(el) { el.append(h('div', { class: 'lobby' }, h('div', { class: 'logo' }, '신체영역'), h('p', {}, '신체영역은 전자칠판 카메라 앞에서 진행돼요. 크롬북은 쉬어요!'))); }, update() {} }
 };
