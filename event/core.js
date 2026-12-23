@@ -13,11 +13,11 @@ const EV = {
 // max: 게임 만점(환산 점수) · perQ: 선착순 게임에서 한 문제에 한 반이 받을 수 있는 최고 원점수
 const GAME_LIST = [
   { id: 'flags', name: '만국기', short: '만국기', area: '인지영역', type: 'sum', max: 100 },
-  { id: 'spot', name: '달라진 그림 찾기', short: '그림', area: '관찰영역', type: 'race', max: 100, perQ: 1 },
-  { id: 'cube', name: '큐브 세기', short: '큐브', area: '수리영역', type: 'race', max: 100, perQ: 3 },
+  { id: 'spot', name: '달라진 그림 찾기', short: '그림', area: '관찰영역', type: 'race', max: 100, perQ: 1, rel: true },
+  { id: 'cube', name: '큐브 세기', short: '큐브', area: '수리영역', type: 'race', max: 100, perQ: 3, rel: true },
   { id: 'motion', name: '모션 게임 6종', short: '신체', area: '신체영역', type: 'sum', untimed: true, max: 200 },
   { id: 'word', name: '히든 워드', short: '워드', area: '언어영역', type: 'race', max: 100, perQ: 7, rel: true },   // rel: 1등 반 = 만점, 나머지는 비율
-  { id: 'murdoku', name: '머토쿠', short: '머토쿠', area: '추리영역', type: 'race', max: 100, perQ: 3, blind: true, ms: 20 * 60 * 1000 }
+  { id: 'murdoku', name: '머토쿠', short: '머토쿠', area: '추리영역', type: 'race', max: 100, perQ: 3, rel: true, blind: true, ms: 20 * 60 * 1000 }
 ];
 const MEDAL = ['🥇', '🥈', '🥉'];
 const GAME = id => GAME_LIST.find(g => g.id === id);
