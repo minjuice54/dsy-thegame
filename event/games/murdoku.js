@@ -28,7 +28,7 @@ const host = raceHost({
   steps: k => [{ ms: caseMs(k), accept: true, reset: true }],
   tries: TRIES, lockMs: LOCK_MS,
   judge: (i, val) => val === 'ok',
-  places: 3, placePts: [3, 2, 1], revealMs: FAST ? 3000 : 10000, countdownMs: INTRO_MS, firstCountdown: true,
+  places: 3, placePts: [3, 2, 1], revealMs: FAST ? 3000 : 10000, countdownMs: i => (!FAST && BRIEF_VID[i]) ? BRIEF_VID[i].ms : INTRO_MS, firstCountdown: true,
   answer: i => `범인은 ${(STORY[i] || {}).who || '?'}!`
 });
 
@@ -38,9 +38,19 @@ function frame(box, view) {
 }
 const send = (f, msg) => { try { f.contentWindow.postMessage(msg, '*'); } catch (e) {} };
 
+// 사건 브리핑 영상 (전자칠판에서만 재생, 대표 크롬북은 아래 글 카드). 영상이 없는 사건은 글 카드
+const BRIEF_VID = { 0: { src: 'brief-case01.html', ms: 19400 }, 1: { src: 'brief-case02.html', ms: 18000 } };
+const ON_BOARD = new URLSearchParams(location.search).get('role') === 'board';
 // 사건 브리핑 화면 (전자칠판·대표 크롬북 공통, 다음 문제 3·2·1 자리에)
 function intro(ov, R, left) {
-  const st = STORY[R.idx] || {}, k = 'md' + R.idx;
+  const st = STORY[R.idx] || {}, k = 'md' + R.idx, vid = !FAST && ON_BOARD && BRIEF_VID[R.idx];
+  if (vid) {
+    if (ov.dataset.k !== k) {
+      ov.dataset.k = k; ov.innerHTML = '';
+      ov.append(h('div', { class: 'brief vid' }, h('iframe', { src: vid.src + '?auto', allow: 'autoplay', title: '사건 브리핑' })));
+    }
+    return;
+  }
   if (ov.dataset.k !== k) {
     ov.dataset.k = k; ov.innerHTML = '';
     ov.append(h('div', { class: 'brief' + (st.boss ? ' boss' : '') },

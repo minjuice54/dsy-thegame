@@ -755,7 +755,8 @@ function raceHost(cfg) {
     Object.assign(S.race, { idx: i, step: 0, solved: null, wins: [], extra: [], partial: 0, revealUntil: 0, answer: '', pts: 0, countUntil: 0 });
     for (const id in S.reps) Object.assign(S.reps[id], { used: 0, lock: 0, best: 0, bestAt: 0, ok: false });
     enterStep(ctx);
-    if (cfg.countdownMs && (i > 0 || cfg.firstCountdown)) { S.race.countUntil = ctx.now() + cfg.countdownMs; S.race.stepEnd += cfg.countdownMs; }   // 다음 문제 3·2·1 (그동안 문제는 가리고 시간은 멈춤)
+    const cdMs = typeof cfg.countdownMs === 'function' ? cfg.countdownMs(i) : cfg.countdownMs;
+    if (cdMs && (i > 0 || cfg.firstCountdown)) { S.race.countUntil = ctx.now() + cdMs; S.race.stepEnd += cdMs; }   // 다음 문제 3·2·1 (그동안 문제는 가리고 시간은 멈춤)
   }
   const tag = r => ({ id: r.id, cls: r.cls, sid: r.sid, name: r.name });
   function win(ctx, r, partial) {                         // 한 반이 등수 안에 들었을 때
