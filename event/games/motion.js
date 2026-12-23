@@ -24,16 +24,17 @@ PLUGINS.motion = {
   noLogin: true,                                           // 대표 크롬북은 쓰지 않음
   hostView(el, S, ctx) {
     // 진행자가 7개 반 전자칠판의 모션 게임을 한꺼번에 시작한다 (게임 → 1라운드 → 2라운드)
-    if (S.phase === 'play') {
-      const cmd = S.motionCmd || {}, go = (game, round) => { S.motionCmd = { seq: (cmd.seq || 0) + 1, game, round }; ctx.publish(); };
-      const box = h('div', { class: 'mctl' }, h('div', { class: 'mnow' }, cmd.game ? `지금: ${(GAMES.find(g => g[0] === cmd.game) || [])[1]} · ${cmd.round}라운드` : '지금: 대기 화면'));
+    if (S.phase === 'ready' || S.phase === 'play') {
+      const live = S.phase === 'play';
+      const cmd = S.motionCmd || {}, go = (game, round) => { if (!live) return; S.motionCmd = { seq: (cmd.seq || 0) + 1, game, round }; ctx.publish(); };
+      const box = h('div', { class: 'mctl' }, h('div', { class: 'mnow' }, !live ? '먼저 위의 [게임 시작]을 누르면 아래 버튼이 켜져요' : cmd.game ? `지금: ${(GAMES.find(g => g[0] === cmd.game) || [])[1]} · ${cmd.round}라운드` : '지금: 대기 화면 · 아래에서 게임을 시작하세요'));
       for (const [id, name] of GAMES) {
         const done = CLS().filter(c => ((S.motion || {})[c] || {})[id] != null).length;
-        const b1 = h('button', { class: cmd.game === id && cmd.round === 1 ? 'on' : '' }, '1라운드 시작'), b2 = h('button', { class: cmd.game === id && cmd.round === 2 ? 'on' : '' }, '2라운드 시작');
+        const b1 = h('button', { class: cmd.game === id && cmd.round === 1 ? 'on' : '' }, '1라운드 시작'), b2 = h('button', { class: cmd.game === id && cmd.round === 2 ? 'on' : '' }, '2라운드 시작'); b1.disabled = b2.disabled = !live;
         b1.addEventListener('pointerdown', () => go(id, 1)); b2.addEventListener('pointerdown', () => go(id, 2));
         box.append(h('div', { class: 'mrow' }, h('b', {}, name.replace('(×2)', '')), b1, b2, h('span', { class: 'mute' }, done ? `점수 ${done}/${EV.CLASSES}반` : '')));
       }
-      const stop = h('button', { class: 'danger' }, '모든 전자칠판 대기 화면으로'); stop.addEventListener('pointerdown', () => go(null, 0));
+      const stop = h('button', { class: 'danger' }, '모든 전자칠판 대기 화면으로'); stop.disabled = !live; stop.addEventListener('pointerdown', () => go(null, 0));
       box.append(stop);
       const st = h('div', { class: 'mst' }); for (const c of CLS()) st.append(h('span', {}, `${c}반 ${(S.mstate || {})[c] || '-'}`));
       box.append(st); el.append(box);
