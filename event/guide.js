@@ -139,6 +139,16 @@ table.gdPick { border-collapse: separate; border-spacing: .5vw .8vh; width: 92vw
 table.gdPick th { text-align: left; font-size: 2.5vh; color: var(--gold); white-space: nowrap; padding-right: .6vw; }
 table.gdPick td { background: #0e0c08; border: 1px solid var(--line); border-radius: 10px; height: 5.4vh; font-size: 2.5vh; text-align: center; outline: none; min-width: 5vw; }
 table.gdPick td:focus { border-color: var(--gold); }
+.gdPick2 { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2.4vw; }
+.pkCol { display: flex; flex-direction: column; gap: .9vh; min-height: 0; }
+.pkHead { display: flex; align-items: baseline; gap: .8vw; padding-bottom: .6vh; border-bottom: 1px solid var(--line); }
+.pkHead b { color: var(--gold); font-size: 2.6vh; } .pkHead span { color: var(--mute); font-size: 1.9vh; }
+.pkRow { flex: 1; min-height: 0; max-height: 9vh; display: grid; grid-template-columns: 11vw 1fr; gap: .8vw; align-items: stretch; }
+.pkRow .pn { display: flex; align-items: center; font-size: 2.3vh; font-weight: 800; line-height: 1.2; }
+.pcs { display: grid; gap: .5vw; } .pcs.four { grid-template-columns: repeat(4, 1fr); } .pcs.two { grid-template-columns: 1fr 1fr; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .4vw; }
+.pc { background: #0e0c08; border: 1px solid var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 2.4vh; outline: none; overflow: hidden; white-space: nowrap; min-height: 4.4vh; }
+.pc:focus { border-color: var(--gold); } .pc:empty::before { content: attr(data-ph); color: #4d4536; font-size: 1.7vh; }
 .gdCheck { display: flex; flex-direction: column; gap: 1.6vh; font-size: 2.8vh; text-align: left; }
 .gdCheck div::before { content: '☐ '; color: var(--gold); }
 .gdSeats { display: flex; gap: 1vw; justify-content: center; } .gdSeats i { width: 7vh; height: 5vh; border-radius: 8px; border: 2px dashed var(--line); display: grid; place-items: center; font-style: normal; font-size: 3vh; }
@@ -268,20 +278,20 @@ function buildSlide(root, sl, cls, mem) {
       html('div', 'gdBig', '관심 있는 게임 <b>2~3개</b>를 해 보고, <b>내가 맡고 싶은 게임</b>을 생각해 두세요')),
       h('div', { class: 'gdEnd hide' }, html('div', '', '<b>연습 끝!</b><span>크롬북을 닫고 앞을 봐 주세요</span>')));
   } else if (sl.id === 'pick') {
-    const KEY = 'dsy-pick-' + cls; let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
-    const t = h('table', { class: 'gdPick' });
-    const rows = [['만국기', 4], ['달라진 그림', 4], ['큐브 세기', 4], ['히든 워드', 4], ['머토쿠', 4], ['신체 ①', 7], ['신체 ②', 7]];
-    for (const [n, cnt] of rows) {
-      const tr = h('tr', {}, h('th', {}, n));
-      for (let k = 0; k < 7; k++) {
-        if (k >= cnt) { tr.append(h('td', { style: 'visibility:hidden' })); continue; }
-        const id = n + k, td = h('td', { contenteditable: 'true' }); td.textContent = saved[id] || '';
-        td.oninput = () => { saved[id] = td.textContent; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
-        tr.append(td);
-      }
-      t.append(tr);
+    const KEY = 'dsy-pick2-' + cls; let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+    const cell = (id, ph) => { const d = h('div', { class: 'pc', contenteditable: 'true', 'data-ph': ph || '' }); d.textContent = saved[id] || '';
+      d.oninput = () => { saved[id] = d.textContent; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} }; return d; };
+    const left = h('div', { class: 'pkCol' }, h('div', { class: 'pkHead' }, h('b', {}, '선착순·합산 게임'), h('span', {}, '게임마다 4명')));
+    for (const n of ['만국기', '달라진 그림 찾기', '큐브 세기', '히든 워드', '머토쿠'])
+      left.append(h('div', { class: 'pkRow' }, h('div', { class: 'pn' }, n), h('div', { class: 'pcs four' }, ...[0, 1, 2, 3].map(k => cell(n + k)))));
+    const right = h('div', { class: 'pkCol' }, h('div', { class: 'pkHead' }, h('b', {}, '신체영역 · 모션 게임'), h('span', {}, '1라운드 · 2라운드 (모두 14명)')));
+    for (const [n] of MOTION6) {
+      const coop = n.startsWith('협동');
+      right.append(h('div', { class: 'pkRow' }, h('div', { class: 'pn' }, n),
+        h('div', { class: 'pcs two' }, coop ? h('div', { class: 'pair' }, cell(n + 'a', '1R 1번'), cell(n + 'b', '1R 2번')) : cell(n + '1', '1라운드'),
+          coop ? h('div', { class: 'pair' }, cell(n + 'c', '2R 1번'), cell(n + 'd', '2R 2번')) : cell(n + '2', '2라운드'))));
     }
-    root.append(head('PLAYERS', cls + '반 게임 대표 정하기'), html('div', 'gdSmall', '칸을 눌러 이름을 써요 · 게임마다 대표 4명, 신체영역은 14명(1인 게임 5종 × 2명 + 2인 게임 2명 × 2라운드)'), h('div', { class: 'gdCenter' }, t));
+    root.append(head('PLAYERS', cls + '반 게임 대표 정하기'), html('div', 'gdSmall', '칸을 눌러 이름을 써요 · 게임마다 대표 4명, 신체영역은 모두 14명'), h('div', { class: 'gdPick2' }, left, right));
   } else if (sl.id === 'seat') {
     root.append(head('SETUP', '대표석 크롬북 준비'), h('div', { class: 'gdCenter' }, h('div', { class: 'gdRow' },
       h('div', { class: 'gdCheck' }, ...['크롬북 4대 충전 확인', '대표 입장 링크 열기', '"몇 반 대표석인가요?"에서 우리 반 누르기', '크롬북 소리 끄기', '쉬는 시간에 책상 ㄷ자 + 대표석 배치'].map(t => h('div', {}, t))),
