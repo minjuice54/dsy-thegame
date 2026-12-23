@@ -56,7 +56,8 @@ function gameScore(S, g) {
     const M = S.motion || {}, keys = new Set(), acc = {};
     for (const c of CLS()) { acc[c] = 0; Object.keys(M[c] || {}).forEach(k => keys.add(k)); }
     keys.forEach(k => { const top = Math.max(0, ...CLS().map(c => (M[c] || {})[k] || 0)); if (top > 0) for (const c of CLS()) acc[c] += ((M[c] || {})[k] || 0) / top; });
-    for (const c of CLS()) out[c] = keys.size ? Math.round(acc[c] / keys.size * g.max) : 0;
+    const best = Math.max(0, ...CLS().map(c => acc[c]));   // 신체영역 전체 1등 반 = 만점, 나머지는 비율
+    for (const c of CLS()) out[c] = best ? Math.round(acc[c] / best * g.max) : 0;
   } else {
     const top = Math.max(0, ...CLS().map(c => raw[c] || 0));
     for (const c of CLS()) out[c] = top ? Math.round((raw[c] || 0) / top * g.max) : 0;
