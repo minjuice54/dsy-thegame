@@ -2,7 +2,7 @@
 //  추리영역 · 머토쿠 (선착순)
 //  머토쿠 화면(games/murdoku.html)을 선착순 모드로 불러 쓴다.
 //  인물·증거물 위치와 범인이 모두 맞아야 정답. 2번 기회, 틀리면 10초 대기. 일반 사건 2분, 보스 사건 3분.
-//  사건마다 먼저 맞힌 세 반이 3·2·1점, 세 번째 반이 맞히면 바로 다음 사건.
+//  사건마다 먼저 맞힌 세 반이 30·20·10점, 세 번째 반이 맞히면 바로 다음 사건.
 // =====================================================================
 (() => {
 const FAST = params.has('fast');
@@ -28,7 +28,7 @@ const host = raceHost({
   steps: k => [{ ms: caseMs(k), accept: true, reset: true }],
   tries: TRIES, lockMs: LOCK_MS,
   judge: (i, val) => val === 'ok',
-  places: 3, placePts: [3, 2, 1], revealMs: FAST ? 3000 : 10000, countdownMs: i => (!FAST && BRIEF_VID[i]) ? BRIEF_VID[i].ms : INTRO_MS, firstCountdown: true,
+  places: 3, placePts: [30, 20, 10], revealMs: FAST ? 3000 : 10000, countdownMs: i => (!FAST && BRIEF_VID[i]) ? BRIEF_VID[i].ms : INTRO_MS, firstCountdown: true,
   answer: i => `범인은 ${(STORY[i] || {}).who || '?'}!`
 });
 

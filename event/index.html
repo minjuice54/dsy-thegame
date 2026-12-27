@@ -320,8 +320,11 @@
   .spotPic .cTxt span { font-size: clamp(14px, 1.3vw, 22px); font-weight: 700; }
   .spotDark b { font-size: 48px; letter-spacing: .3em; } 
   .spotPic .mark { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; pointer-events: none; }
-  .spotPic .mark::before, .spotPic .mark::after { content: ''; position: absolute; left: 50%; top: 50%; width: 46px; height: 7px; margin: -3.5px 0 0 -23px; background: #ff3b5c; border-radius: 4px; box-shadow: 0 0 0 2px #fff; }
-  .spotPic .mark::before { transform: rotate(45deg); } .spotPic .mark::after { transform: rotate(-45deg); }
+  .spotPic .mark { border-radius: 50%; border: 4px solid #ffcc33; background: rgba(255,204,51,.22); box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(0,0,0,.5); display: grid; place-items: center; }
+  .spotPic .mark::before { content: '✓'; color: #ffcc33; font-size: 32px; font-weight: 900; line-height: 1; text-shadow: 0 0 3px #000; }
+  .spotPic .mark.ok { border-color: #2ecc71; background: rgba(46,204,113,.3); } .spotPic .mark.ok::before { color: #2ecc71; }
+  .spotPic .mark.bad { border-color: #ff3b5c; background: rgba(255,59,92,.3); animation: badMark 1.8s forwards; } .spotPic .mark.bad::before { content: '✕'; color: #ff3b5c; }
+  @keyframes badMark { 0%, 20%, 40% { opacity: 1; transform: scale(1.15); } 10%, 30% { opacity: .35; } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.6); } }
   .spotPic .ans { position: absolute; border: 4px solid var(--gold); border-radius: 50%; box-shadow: 0 0 0 3px rgba(0,0,0,.5); pointer-events: none; }
   .spotPic .ans span { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; background: var(--gold); color: #1d1408; font-weight: 800; font-size: 14px; padding: 2px 8px; border-radius: 6px; margin-top: 4px; }
   .spotInfo { display: flex; flex-direction: column; gap: 1.6vh; }
@@ -474,15 +477,15 @@
 
 <div id="reveal" class="hide"><div class="card"><div class="stamp" id="rvStamp">정답</div><div class="lab">THE ANSWER IS</div><div class="ans" id="rvAns"></div><div class="by" id="rvBy"></div><div class="me" id="rvMe"></div></div></div>
 
-<script src="assets/flags-data.js?v=20261223160114"></script>
-<script src="core.js?v=20261223160114"></script>
-<script src="games/word.js?v=20261223160114"></script>
-<script src="games/cube.js?v=20261223160114"></script>
-<script src="games/spot.js?v=20261223160114"></script>
-<script src="games/murdoku.js?v=20261223160114"></script>
-<script src="games/flags.js?v=20261223160114"></script>
-<script src="games/motion.js?v=20261223160114"></script>
-<script src="guide.js?v=20261223160114"></script>
+<script src="assets/flags-data.js?v=20261227141336"></script>
+<script src="core.js?v=20261227141336"></script>
+<script src="games/word.js?v=20261227141336"></script>
+<script src="games/cube.js?v=20261227141336"></script>
+<script src="games/spot.js?v=20261227141336"></script>
+<script src="games/murdoku.js?v=20261227141336"></script>
+<script src="games/flags.js?v=20261227141336"></script>
+<script src="games/motion.js?v=20261227141336"></script>
+<script src="guide.js?v=20261227141336"></script>
 <script>boot();</script>
 </body>
 </html>

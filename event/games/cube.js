@@ -1,7 +1,7 @@
 // =====================================================================
 //  수리영역 · 큐브 세기 (선착순)
 //  28명이 같은 큐브 더미를 보고 개수를 낸다. 문제당 90초, 2번 기회, 틀리면 10초 대기.
-//  문제마다 먼저 맞힌 세 반이 3·2·1점, 세 번째 반이 맞히면 바로 다음 문제.
+//  문제마다 먼저 맞힌 세 반이 30·20·10점, 세 번째 반이 맞히면 바로 다음 문제.
 // =====================================================================
 (() => {
 const SEED = 20261215, TRIES = 2, LOCK_MS = 10000, Q_MS = 90000;
@@ -35,7 +35,7 @@ const host = raceHost({
   steps: () => [{ ms: Q_MS, accept: true, reset: true }],
   tries: TRIES, lockMs: LOCK_MS,
   judge: (i, val) => String(val).trim() !== '' && Number(val) === PROBS[i].total,
-  places: 3, placePts: [3, 2, 1], revealMs: params.has('fast') ? 3000 : 7000, countdownMs: 3000,   // 정답 공개 7초 → 다음 문제 3·2·1
+  places: 3, placePts: [30, 20, 10], revealMs: params.has('fast') ? 3000 : 7000, countdownMs: 3000,   // 정답 공개 7초 → 다음 문제 3·2·1
   answer: i => PROBS[i].total + '개'
 });
 

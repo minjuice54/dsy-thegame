@@ -56,6 +56,12 @@
   .cell.bt { border-top: 4px solid var(--wall); } .cell.bb { border-bottom: 4px solid var(--wall); } .cell.bl { border-left: 4px solid var(--wall); } .cell.br { border-right: 4px solid var(--wall); }
   .cell svg.obj { position: absolute; inset: 12%; width: 76%; height: 76%; opacity: .95; }
   .cell.blk { cursor: not-allowed; }
+  .cell.blk::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, rgba(120,30,30,.28) 0 4px, transparent 4px 9px); pointer-events: none; }
+  .cell.walk { box-shadow: inset 0 0 0 3px #2fbf71; }
+  .cell.walk::after { content: '앉기OK'; position: absolute; right: 2px; bottom: 1px; font-size: 9px; font-weight: 900; color: #fff; background: #2fbf71; border-radius: 4px; padding: 0 3px; line-height: 13px; pointer-events: none; }
+  #legend { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; font-size: 13px; color: #f1e6cc; background: rgba(0,0,0,.35); border-radius: 8px; padding: 5px 12px; }
+  #legend span { display: flex; align-items: center; gap: 6px; } #legend b { color: #ffd76a; }
+  #legend i { width: 16px; height: 16px; border-radius: 3px; display: inline-block; } #legend .lw i { box-shadow: inset 0 0 0 3px #2fbf71; background: #f3e6c4; } #legend .lb i { background: repeating-linear-gradient(45deg, rgba(160,40,40,.7) 0 3px, #f3e6c4 3px 7px); }
   .cell .win { position: absolute; background: #9fd8ff; border: 2px solid #f4f4f4; border-radius: 3px; z-index: 2; }
   .cell .rl { position: absolute; left: 4px; bottom: 3px; font-size: 11px; font-weight: 800; background: rgba(255,255,255,.85); padding: 1px 5px; border-radius: 8px; z-index: 3; white-space: nowrap; }
   .cell .mk { position: relative; z-index: 4; font-weight: 900; pointer-events: none; }
@@ -135,6 +141,7 @@
   <div id="left"></div>
   <div id="right">
     <div id="tools"></div>
+    <div id="legend"><span class="lw"><i></i>의자 · 러그 · 침대 칸 = <b>사람이 있을 수 있어요</b> (앉기·눕기 OK)</span><span class="lb"><i></i>책상 · 교탁 · 화분 · 사물함 · 피아노 칸 = <b>설 수 없어요</b></span></div>
     <div id="board"></div>
     <div id="hintMsg" class="hide"></div>
     <div id="actions"><button id="hintBtn" class="hide">힌트</button><button id="accuseBtn">범인 지목</button></div>
@@ -597,7 +604,7 @@ function setTool(v) {
 // ---------- 도면 ----------
 function cellSize() {
   const r = $('right').getBoundingClientRect();
-  const availH = innerHeight - 58 - 28 - ($('tools').offsetHeight || 42) - 52 - 40 - ($('hintMsg').classList.contains('hide') ? 0 : 50) ;
+  const availH = innerHeight - 58 - 28 - ($('tools').offsetHeight || 42) - ($('legend').offsetHeight + 10 || 0) - 52 - 40 - ($('hintMsg').classList.contains('hide') ? 0 : 50) ;
   return Math.max(40, Math.floor(Math.min(r.width - 20, availH) / P.n) - 1);
 }
 function renderBoard() {
@@ -613,7 +620,7 @@ function renderBoard() {
     if (y === n - 1 || L.roomOf[y + 1][x] !== rm) c.classList.add('bb');
     if (x === 0 || L.roomOf[y][x - 1] !== rm) c.classList.add('bl');
     if (x === n - 1 || L.roomOf[y][x + 1] !== rm) c.classList.add('br');
-    const o = L.obj[y][x]; if (o) { c.insertAdjacentHTML('beforeend', ICON[o]); if (!WALKABLE[o]) c.classList.add('blk'); }
+    const o = L.obj[y][x]; if (o) { c.insertAdjacentHTML('beforeend', ICON[o]); c.classList.add(WALKABLE[o] ? 'walk' : 'blk'); }
     for (const w of L.windows) if (w[0] === y && w[1] === x) {
       const wd = document.createElement('div'); wd.className = 'win';
       if (w[2] === 'top') Object.assign(wd.style, { left: '18%', right: '18%', top: '-6px', height: '9px' });
@@ -834,7 +841,8 @@ function flashMsg(text, ms) {
 const TUT = [
   { t: '사건 보드에 온 걸 환영해요! 머토쿠는 단서를 읽고 사람들이 있던 자리를 찾아 범인을 밝히는 추리 게임이에요. 아래 반짝이는 [다음] 버튼을 눌러 시작해요.' },
   { t: '규칙 ①: 가로줄마다, 세로줄마다 딱 하나씩만 있어요. 이 문제는 4×4라서 사람 3명(반장·체육부장·도서부원)과 🔎 증거물 1개가 줄을 하나씩 나눠 가져요.', hl: [8, 9, 10, 11] },
-  { t: '규칙 ②: 책상·사물함·화분 같은 물건 칸에는 설 수 없어요. 의자·러그·침대 칸에는 설 수 있어요.', hl: [2, 4, 15] },
+  { t: '규칙 ②: 빗금 친 책상·사물함·화분 칸에는 설 수 없어요.', hl: [2, 4, 15] },
+  { t: '규칙 ③: 하지만 초록 테두리 칸(의자·러그·침대)에는 사람이 있을 수 있어요! 의자에 앉거나 침대에 누워 있었던 거예요. 꼭 기억해요.', hl: [9, 13] },
   { t: '도서부원의 단서는 "창문 앞에 있었다"예요. 파란 창문 앞 칸은 여기 하나뿐! 반짝이는 칸을 눌러 도서부원(C)을 놓아 보세요.', hl: [11], tap: { who: 2, cell: 11 } },
   { t: '잘했어요! 도서부원과 같은 가로줄·세로줄에는 아무도 있을 수 없어서 ✕가 자동으로 그려졌어요.' },
   { t: '체육부장의 단서는 "침대에 누워 있었다"예요. 침대는 두 칸인데, 위쪽 침대에는 이미 ✕가 있죠? 남은 침대 칸을 눌러 보세요.', hl: [9, 13], tap: { who: 1, cell: 13 } },
@@ -872,7 +880,7 @@ function showTut() {
   const nb = $('coachNext');
   nb.classList.toggle('hide', !!(s.tap || s.accuse)); nb.textContent = s.end ? '문제 풀러 가기' : '다음';
   nb.classList.toggle('pulse', !(s.tap || s.accuse));
-  tut.noLane = tut.i < 7;
+  tut.noLane = tut.i < 8;
   if (s.tap && s.tap.who === 'V') setToolForce('V'); else if (s.tap) setToolForce(s.tap.who);
   for (const b of $('tools').children) b.classList.toggle('pulse', !!(s.tap && b.dataset.v !== undefined && String(b.dataset.v) === String(s.tap.who)));
   $('accuseBtn').classList.toggle('pulse', !!s.accuse);

@@ -754,7 +754,7 @@ function raceHost(cfg) {
     const { S } = ctx;
     if (i >= cfg.count(S) || (S.gameEnd && ctx.now() >= S.gameEnd)) { S.race.idx = i; S.race.over = true; return; }
     Object.assign(S.race, { idx: i, step: 0, solved: null, wins: [], extra: [], partial: 0, revealUntil: 0, answer: '', pts: 0, countUntil: 0 });
-    for (const id in S.reps) Object.assign(S.reps[id], { used: 0, lock: 0, best: 0, bestAt: 0, ok: false });
+    for (const id in S.reps) Object.assign(S.reps[id], { used: 0, lock: 0, best: 0, bestAt: 0, ok: false, fb: null });
     enterStep(ctx);
     const cdMs = typeof cfg.countdownMs === 'function' ? cfg.countdownMs(i) : cfg.countdownMs;
     if (cdMs && (i > 0 || cfg.firstCountdown)) { S.race.countUntil = ctx.now() + cdMs; S.race.stepEnd += cdMs; }   // 다음 문제 3·2·1 (그동안 문제는 가리고 시간은 멈춤)
@@ -768,6 +768,18 @@ function raceHost(cfg) {
   function finish(ctx) {                                  // 문제 끝 → 정답 공개
     const { S } = ctx, R = S.race;
     R.solved = R.wins[0] || null; R.pts = R.solved ? R.solved.pts : 0;
+    if (cfg.partialPts) {                                 // 등수에 못 든 반: 가장 많이 맞힌 대표의 개수만큼 부분 점수
+      R.partials = [];
+      for (const c of CLS()) {
+        if (R.wins.some(w => w.cls === c)) continue;
+        let best = null;
+        for (const id in S.reps) { const r = S.reps[id]; if (r.run === S.run && r.cls === c && (r.best || 0) > 0 && (!best || r.best > best.best)) best = { ...r, id }; }
+        if (!best) continue;
+        const pts = cfg.partialPts(best.best); if (!pts) continue;
+        ctx.award(c, pts); R.partials.push({ ...tag(best), best: best.best, pts });
+        ctx.feed(`${R.idx + 1}번 · ${who(best)} ${best.best}개 찾음 (+${pts})`);
+      }
+    }
     if (!R.wins.length) ctx.feed(`${R.idx + 1}번 · 아무도 못 맞힘`);
     R.answer = cfg.answer(R.idx);
     R.revealUntil = ctx.now() + (cfg.revealMs || EV.REVEAL_MS);
@@ -786,7 +798,7 @@ function raceHost(cfg) {
       const ids = ctx.repsOnline();
       const allUsed = st.accept && ids.length > 0 && ids.every(id => (S.reps[id].used || 0) >= cfg.tries);
       if (t >= R.stepEnd || allUsed) {
-        if (R.step < steps.length - 1 && !R.wins.length) { R.step++; enterStep(ctx); }
+        if (R.step < steps.length - 1 && R.wins.length < PLACES) { R.step++; enterStep(ctx); }   // 등수가 다 차지 않았으면 다음 단계(힌트)로
         else {
           if (!R.wins.length && cfg.fallback) {           // 아무도 완전히 못 맞히면: 가장 많이 맞힌 대표(동점이면 먼저 낸 대표)
             let best = null;
@@ -820,6 +832,7 @@ function raceHost(cfg) {
       }
       rep.used = (rep.used || 0) + 1;
       rep.lock = rep.used < cfg.tries ? ctx.now() + cfg.lockMs : 0;
+      if (cfg.feedback) rep.fb = { q: R.idx, n: rep.used, marks: cfg.feedback(R.idx, m.val) };   // 틀린 답: 어떤 표시가 맞았는지 알려 준다
       ctx.publish();
     },
     skip(ctx) {

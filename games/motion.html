@@ -501,25 +501,30 @@ const Dodge = {
     };
   },
   update(now, t, p, j) {
-    const app = lerp(2.4, 1.3, p);   // 멀리서 다가오는 시간
+    const app = lerp(3.0, 1.8, p);   // 멀리서 다가오는 시간 (타이밍 맞추기 쉽게 넉넉히)
     if (t >= this.nextAt - app) {
       const o = { type: this.pickType(p), born: t, at: this.nextAt, side: GR() < 0.5 ? -1 : 1, ok: 0, n: 0 };
       this.obs.push(o);
       // 간격: 점점 짧게, 후반엔 가끔 바로 이어서 하나 더(연속 장애물)
       const combo = p > 0.4 && GR() < lerp(0, 0.5, p);
-      this.nextAt += combo ? 0.9 : lerp(2.2, 1.2, p) * (G.fever ? 0.85 : 1);
+      this.nextAt += combo ? 1.3 : lerp(2.6, 1.6, p) * (G.fever ? 0.85 : 1);
     }
     const m = j ? this.measure(j) : null;
     for (const o of this.obs) {
       if (o.done) continue;
-      const w0 = o.at - (o.type === 'low' ? 0.15 : 0.1), w1 = o.at + (o.type === 'side' ? 0.15 : 0.2);
+      if (!o.cued && t >= o.at - 0.9) {            // 부딪히기 직전 신호: 글자 + 소리
+        o.cued = true; const c = calib.C;
+        G.pops.push({ text: o.type === 'low' ? '점프!' : o.type === 'high' ? '숙여요!' : '옆으로!', x: c.x, y: c.y - calib.T * 3.4, t: now, color: '#ffe14d' });
+        snd(o.type === 'low' ? 990 : o.type === 'high' ? 520 : 760, 0.12, 'square', 0.12);
+      }
+      const w0 = o.at - (o.type === 'low' ? 0.45 : 0.35), w1 = o.at + 0.35;      // 인정 시간 약 0.7~0.8초
       if (t >= w0 && t <= w1) {
         o.n++;
         if (m && (o.type === 'low' ? m.air : o.type === 'high' ? m.duck : (o.side < 0 ? m.left : m.right))) o.ok++;
       }
       if (t > w1) {
         o.done = true;
-        const pass = o.type === 'low' ? o.ok > 0 : o.n > 0 && o.ok / o.n >= 0.5;
+        const pass = o.type === 'low' ? o.ok > 0 : o.n > 0 && o.ok / o.n >= 0.35;
         const c = calib.C, y = c.y - calib.T * 2.7;
         if (pass) { this.passed++; hit(10, c.x, y, now, '통과!'); }
         else {

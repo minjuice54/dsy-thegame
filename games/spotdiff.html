@@ -49,12 +49,11 @@
   #pic img { display: block; width: 100%; height: 100%; border-radius: 3px; }
   #pic.find { cursor: crosshair; }
   .mark { position: absolute; width: 0; height: 0; pointer-events: none; }
-  .mark::before, .mark::after { content: ""; position: absolute; left: -16px; top: -3px; width: 32px; height: 6px; border-radius: 3px; background: var(--safe);
-    box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0,0,0,.5); }
-  .mark::before { transform: rotate(45deg); } .mark::after { transform: rotate(-45deg); }
+  .mark::before { content: "✓"; position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 28px; font-weight: 900; color: var(--safe); border: 4px solid var(--safe); background: rgba(255,255,255,.25); box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0,0,0,.5); box-sizing: border-box; line-height: 1; }
   .mark.pop { animation: pop .25s ease-out; }
   @keyframes pop { from { transform: scale(1.8); } }
-  .mark.ok::before, .mark.ok::after { background: var(--green); }
+  .mark.ok::before { color: var(--green); border-color: var(--green); }
   .mark.no { opacity: .55; }
   .ans { position: absolute; border: 4px solid var(--green); border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 2px rgba(0,0,0,.4); }
   .ans.miss { border-color: var(--amber); border-style: dashed; }
@@ -104,11 +103,11 @@
 <section id="start">
   <div class="card">
     <h2>달라진 그림 찾기</h2>
-    <div style="color:var(--mute)">사진을 잘 기억해 두었다가, 달라진 곳 5개를 찾아 X 표시해요</div>
+    <div style="color:var(--mute)">사진을 잘 기억해 두었다가, 달라진 곳 5개를 찾아 ✓ 표시해요</div>
     <div class="steps">
       <div><b>① 외우기 · <span id="memTxt"></span></b>사진 한 장을 보여줘요. 물건의 색, 위치, 방향을 잘 기억해요.</div>
       <div><b>② 암실 · 약 7초</b>빨간 커튼이 닫혔다 열리면 달라진 사진이 나와요.</div>
-      <div><b>③ 찾기 · 1분</b>달라진 곳을 눌러 X 표시해요. 최대 5개, 다시 누르면 지워져요.</div>
+      <div><b>③ 찾기 · 1분</b>달라진 곳을 눌러 ✓ 표시해요. 최대 5개, 다시 누르면 지워져요.</div>
     </div>
     <div class="row"><button class="pri" id="practiceBtn">연습하기 (2장)</button></div>
     <div class="row" id="repBtns"></div>
@@ -211,7 +210,7 @@ function startDark() {
 function startFind() {
   phase = 'find'; $('phase').textContent = '③ 찾기'; $('phase').className = 'find'; $('tbarFill').style.background = 'var(--safe)';
   $('pic').classList.remove('shut'); $('dark').classList.add('hide'); $('frame').classList.remove('hide'); $('pic').classList.add('find');
-  $('hint').textContent = '달라진 곳을 눌러 X 표시 · 다시 누르면 지워져요';
+  $('hint').textContent = '달라진 곳을 눌러 ✓ 표시 · 다시 누르면 지워져요';
   $('nextBtn').textContent = '다 찾았어요'; $('nextBtn').classList.remove('hide'); $('nextBtn').onclick = endFind;
   fit(); drawMarks(); drawCount();
   setTimer(FIND_SEC, endFind);

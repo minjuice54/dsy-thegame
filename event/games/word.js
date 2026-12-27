@@ -1,7 +1,7 @@
 // =====================================================================
 //  언어영역 · 히든 워드 (선착순)
-//  힌트 7개를 하나씩 연다. 힌트마다 1인 2번, 틀리면 5초 대기.
-//  모두 기회를 쓰거나 90초가 지나면 다음 힌트. n번째 힌트에서 맞히면 (8-n)점.
+//  힌트 7개를 하나씩 연다(45초마다). 힌트마다 1인 2번, 틀리면 5초 대기.
+//  먼저 맞힌 세 반이 30·20·10점. 세 반이 나오거나 7번째 힌트가 끝나면 정답 공개.
 // =====================================================================
 (() => {
 const WORDS = [
@@ -18,7 +18,7 @@ const WORDS = [
   { answer: '시험',     hints: ['시간표', '벼락치기', '감독', '사인펜', 'OMR', '중간·기말', '고사'] },
   { answer: '용기',     hints: ['그릇', '사자', '첫걸음', '고백', '발표', '파이팅', '씩씩함'] }
 ];
-const TRIES = 2, LOCK_MS = 5000, HINT_MS = 90000;
+const TRIES = 2, LOCK_MS = 5000, HINT_MS = 45000;
 const STEPS = Array.from({ length: 7 }, () => ({ ms: HINT_MS, accept: true, reset: true }));
 
 const host = raceHost({
@@ -26,7 +26,7 @@ const host = raceHost({
   steps: () => STEPS,
   tries: TRIES, lockMs: LOCK_MS,
   judge: (i, val) => norm(val) === norm(WORDS[i].answer),
-  points: R => 7 - R.step,
+  places: 3, placePts: [30, 20, 10],                 // 먼저 맞힌 세 반 30·20·10점 (등수가 다 차지 않으면 다음 힌트가 계속 열림)
   answer: i => WORDS[i].answer
 });
 
@@ -108,18 +108,19 @@ PLUGINS.word = {
       if (qk !== this.lastQ || m.used !== this.lastUsed) this.pending = 0;       // 진행자가 받아 줬으면 대기 풀기
       this.lastQ = qk; this.lastUsed = m.used;
       const key = R.idx + ':' + shownHints(R);
-      $('wNo').textContent = `단어 ${R.idx + 1} / ${WORDS.length} · 힌트 ${shownHints(R)} / 7 · 맞히면 ${7 - R.step}점`;
+      $('wNo').textContent = `단어 ${R.idx + 1} / ${WORDS.length} · 힌트 ${shownHints(R)} / 7 · 정답 반 ${(R.wins || []).length} / 3`;
       if (key !== this.key) { hintCards($('wHints'), R, true); slots($('wSlots'), R); this.key = key; }
       const ch = $('wCh'); ch.innerHTML = '<span>이번 힌트 기회</span>';
       for (let i = 0; i < TRIES; i++) ch.append(h('i', { class: i < m.used ? 'used' : '' }));
       const waiting = Date.now() < this.pending;
-      const can = !R.revealUntil && !S.paused && !m.done && m.lockLeft <= 0 && !waiting;
+      const can = !R.revealUntil && !S.paused && !m.done && !m.ok && m.lockLeft <= 0 && !waiting;
       $('wIn').disabled = !can; $('wSend').disabled = !can;
-      $('wPass').disabled = !(!R.revealUntil && !S.paused && !m.done && !waiting);
+      $('wPass').disabled = !(!R.revealUntil && !S.paused && !m.done && !m.ok && !waiting);
       $('wLock').style.width = m.lockPct + '%';
       let st;
       if (R.revealUntil) st = '정답 공개 중… 곧 다음 단어가 나와요.';
       else if (S.paused) st = '잠시 멈췄어요.';
+      else if (m.ok) st = '🎉 정답! 다른 반이 맞힐 때까지 기다려요.';
       else if (waiting) st = '답을 보냈어요. 확인 중…';
       else if (m.done) st = m.me.last === 'pass' ? '패스했어요. <b>다음 힌트</b>를 기다려요.' : '이번 힌트의 기회를 다 썼어요. <b>다음 힌트</b>를 기다려요.';
       else if (m.lockLeft > 0) st = `아쉽지만 정답이 아니에요. <b>${Math.ceil(m.lockLeft / 1000)}초</b> 뒤에 다시 쓸 수 있어요.`;
