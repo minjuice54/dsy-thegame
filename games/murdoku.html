@@ -901,7 +901,8 @@ function tutorialTap(p) {
 $('coachNext').onclick = () => {
   const s = TUT[tut.i];
   if (tut.shrink) tut.shrink();
-  if (s.end) { tut = null; document.body.classList.remove('tut'); $('coach').classList.add('hide'); $('coachNext').classList.remove('pulse'); for (const c of $('board').children) c.classList.remove('flash'); nextCase(); return; }
+  if (s.end) { try { localStorage.setItem('dsy-md-tut', '1'); } catch (e) {}   // 연습 페이지: 배우기를 끝내면 다른 게임이 열림
+    tut = null; document.body.classList.remove('tut'); $('coach').classList.add('hide'); $('coachNext').classList.remove('pulse'); for (const c of $('board').children) c.classList.remove('flash'); nextCase(); return; }
   tut.i++; showTut();
 };
 if (new URLSearchParams(location.search).has('guide')) {   // 1교시 설명 모드: 진행자가 단계를 넘기면 전자칠판의 배우기 화면이 그 단계로

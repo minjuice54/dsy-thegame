@@ -226,6 +226,7 @@ function runHost() {
     lastSeen[m.id] = now();
     if (m.k === 'hb') return;
     if (m.k === 'hello') { publish(); return; }
+    if (m.k === 'ruleOk') { const r = S.reps[m.id]; if (r && r.run === S.run) { r.ruleOk = S.run; publish(); } return; }   // 대표가 게임 직전 규칙을 확인함
     if (m.k === 'seatReady') { S.seatOk = S.seatOk || {}; S.seatOk[m.id] = +m.cls || 0; publish(); return; }   // 1교시: 대표석 크롬북 준비 확인
     if (m.k === 'join') {                                  // 링크 하나로 입장: 학번(4자리 2반번호)으로 반을, 자리는 비어 있는 순서대로
       const sid = String(m.sid || '').trim(), name = String(m.name || '').trim().slice(0, 12);
@@ -301,6 +302,8 @@ function runHost() {
     $('hGame').textContent = g ? g.area + ' · ' + g.name : '게임을 고르세요';
     $('hTimer').textContent = S.phase === 'play' && S.gameEnd ? fmtTime((S.paused ? S.gameEnd - S.pausedAt : S.gameEnd - now())) : (S.phase === 'play' ? '시간 제한 없음' : '');
     $('hStart').disabled = S.phase !== 'ready';
+    { const inR = Object.values(S.reps).filter(r => r.run === S.run), okR = inR.filter(r => r.ruleOk === S.run); const el = $('hRuleOk');
+      if (el) { el.classList.toggle('hide', S.phase !== 'ready' || !g || !!(PLUGINS[S.game] && PLUGINS[S.game].noLogin)); el.textContent = S.phase === 'ready' ? `대표 입장 ${inR.length}명 · 규칙 확인 ${okR.length}명` : ''; } }
     $('hStart').textContent = g && g.untimed ? '게임 시작' : `게임 시작 (${Math.round(((g && g.ms) || EV.GAME_MS) / 60000)}분)`;
     $('hPause').disabled = S.phase !== 'play'; $('hPause').textContent = S.paused ? '다시 시작' : '일시정지';
     $('hEnd').disabled = S.phase !== 'play';
@@ -616,7 +619,12 @@ function runBoard(cls) {
     }
     if (S.phase === 'lobby' || !g) { if (mounted !== 'lobby') { main.innerHTML = '<div class="lobby hero"><img src="../assets/title.jpg" alt="DSY : THE GAME"><div class="heroSub">최강반을 가려라 · 곧 다음 게임이 시작돼요</div></div>'; mounted = 'lobby'; } side.innerHTML = ''; barMem.g = null; solvedOverlay(); return; }
     if (S.phase === 'ready') {
-      if (mounted !== key) { main.innerHTML = ''; main.append(h('div', { class: 'lobby' }, h('div', { class: 'sub' }, g.area), h('div', { class: 'logo' }, g.name), h('p', {}, P && P.noLogin ? '전자칠판 카메라 앞에서 대표가 한 명씩(2인 게임은 두 명) 나와서 진행해요' : '대표는 크롬북에 학번과 이름을 입력하고 기다려 주세요'), h('p', { class: 'warn' }, '대표가 아닌 학생이 답을 소리 내어 말하면 감점이에요!'))); mounted = key; }
+      if (mounted !== key) { main.innerHTML = '';
+        const card = typeof guideRuleCard === 'function' ? guideRuleCard(S.game) : null;   // 게임 직전 규칙 다시 보기
+        if (card) main.append(h('div', { class: 'readyRules' }, h('div', { class: 'rrHead' }, h('span', {}, g.area), h('b', {}, g.name), h('em', {}, '시작 전에 규칙을 다시 확인해요')), card,
+          h('p', { class: 'warn' }, P && P.noLogin ? '대표가 아닌 학생은 자리에 앉아 응원해요 · 팔을 벌리지 않아요!' : '대표는 크롬북에서 규칙을 읽고 [규칙 확인했어요]를 눌러요 · 대표가 아닌 학생이 답을 말하면 감점!')));
+        else main.append(h('div', { class: 'lobby' }, h('div', { class: 'sub' }, g.area), h('div', { class: 'logo' }, g.name), h('p', {}, P && P.noLogin ? '전자칠판 카메라 앞에서 대표가 한 명씩(2인 게임은 두 명) 나와서 진행해요' : '대표는 크롬북에 학번과 이름을 입력하고 기다려 주세요'), h('p', { class: 'warn' }, '대표가 아닌 학생이 답을 소리 내어 말하면 감점이에요!')));
+        mounted = key; }
     } else if (S.phase === 'over') {
       if (mounted !== key) { confirmScreen(main, cls); mounted = key; }
     } else if (P && P.board) {
@@ -627,11 +635,11 @@ function runBoard(cls) {
     raceToasts(toastMem);
     countdownOverlay(cdMem);
     if (S.phase === 'ready' && !(P && P.noLogin)) {             // 우리 반 대표 입장 현황: 안내문 아래 가운데
-      const lob = main.querySelector('.lobby'); let seats = main.querySelector('.seats');
+      const lob = main.querySelector('.lobby, .readyRules'); let seats = main.querySelector('.seats');
       if (lob && !seats) { seats = h('div', { class: 'seats' }); lob.append(seats); }
       if (seats) { seats.innerHTML = '';
         for (let n = 1; n <= EV.SEATS; n++) { const r = S.reps[repId(cls, n)], in_ = r && r.run === S.run;
-          seats.append(h('div', { class: 'seat' + (in_ ? ' in' : '') }, h('small', {}, n + '번 자리'), in_ ? h('b', {}, r.sid + ' ' + r.name) : h('span', {}, '입장 전'))); } }
+          seats.append(h('div', { class: 'seat' + (in_ ? ' in' : '') }, h('small', {}, n + '번 자리' + (in_ && r.ruleOk === S.run ? ' · 규칙 ✓' : '')), in_ ? h('b', {}, r.sid + ' ' + r.name) : h('span', {}, '입장 전'))); } }
     }
     solvedOverlay(cls, null);
   }
@@ -672,7 +680,15 @@ function runRep(cls, seat) {
     const key = S.phase + ':' + S.game + ':' + S.run + ':' + (inRun ? 1 : 0);
     if (needLogin) { main.innerHTML = ''; mounted = ''; }
     else if (!g || S.phase === 'lobby' || S.phase === 'rank') { if (mounted !== 'wait') { main.innerHTML = '<div class="lobby"><div class="logo">대기 중</div><p>진행자가 게임을 시작하면 화면이 바뀌어요</p></div>'; mounted = 'wait'; } }
-    else if (S.phase === 'ready') { if (mounted !== key) { main.innerHTML = ''; main.append(h('div', { class: 'lobby' }, h('div', { class: 'logo' }, '입장 완료!'), h('p', {}, `${me.sid} ${me.name} · 곧 시작해요`), h('p', { class: 'warn' }, '답은 소리 내지 말고 화면에만 입력해요'))); mounted = key; } }
+    else if (S.phase === 'ready') {
+      const okd = me.ruleOk === S.run, k2 = key + ':' + (okd ? 1 : 0);
+      if (mounted !== k2) { main.innerHTML = '';
+        const rules = typeof guideRules === 'function' ? guideRules(S.game) : [];
+        const btn = h('button', { class: 'gold ruleBtn' }, okd ? '✅ 확인 완료 · 곧 시작해요' : '규칙 확인했어요');
+        btn.disabled = okd; btn.onclick = () => { btn.disabled = true; btn.textContent = '확인하는 중…'; T.send({ k: 'ruleOk', id }); };
+        const ol = h('ol', { class: 'ruleList' }); rules.forEach(r => { const li = h('li'); li.innerHTML = r; ol.append(li); });
+        main.append(h('div', { class: 'ruleCard' }, h('div', { class: 'sub' }, `${me.sid} ${me.name} · 입장 완료`), h('h2', {}, g.name + ' 규칙'), ol, btn, h('p', { class: 'warn' }, '답은 소리 내지 말고 화면에만 입력해요')));
+        mounted = k2; } }
     else if (S.phase === 'over') { if (mounted !== key) { main.innerHTML = '<div class="lobby"><div class="logo">게임 끝!</div><p>수고했어요</p></div>'; mounted = key; } }
     else if (P && P.rep) {
       if (mounted !== key) { main.innerHTML = ''; P.rep.mount(main, id, cls); mounted = key; }

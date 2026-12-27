@@ -61,6 +61,27 @@ const AREAS6 = [
   ['언어영역', '히든 워드', '하나씩 열리는 힌트로 숨은 단어를 맞혀라!', 'word1.webp', '3교시'],
   ['추리영역', '머토쿠', '단서를 모아 범인을 지목하라!', 'murdoku1.webp', '4교시']
 ];
+const QUIZ = {"flags": {"q": "국기는 몇 개를 골라도 제출할 수 있다?", "a": "X", "why": "정해진 개수를 딱 맞춰야 제출돼요. (시간이 끝나면 고른 만큼 자동 제출)"}, "spot": {"q": "틀리게 제출하면 내가 한 표시가 모두 지워진다?", "a": "X", "why": "맞은 곳은 초록 체크로 남아요! 나머지만 다시 찾으면 돼요."}, "cube": {"q": "틀리면 바로 다시 답을 낼 수 있다?", "a": "X", "why": "10초 기다려야 해요. 기회는 문제마다 2번! 찍으면 손해예요."}, "calib": {"q": "모션 게임을 시작할 때는 양팔을 벌리고 가만히 서 있어야 한다?", "a": "O", "why": "카메라가 양팔 벌린 사람을 대표로 알아보고 화면을 맞춰요. 다른 친구는 팔을 벌리면 안 돼요!"}, "word": {"q": "한 반이 정답을 맞히면 바로 다음 단어로 넘어간다?", "a": "X", "why": "세 반이 맞힐 때까지 힌트가 계속 열려요. 먼저 맞힌 세 반이 30·20·10점!"}, "murdoku": {"q": "의자·러그·침대 칸에는 사람이 있을 수 있다?", "a": "O", "why": "앉거나 누워 있을 수 있어요! 책상·화분·사물함 칸에는 설 수 없어요."}};
+// 게임 설명 뒤마다 OX 퀴즈 (다음을 누르면 정답 공개). 신체는 시작 자세 화면 뒤
+for (let k = GUIDE.length - 1; k >= 0; k--) {
+  const sl = GUIDE[k], key = sl.g === 'motion' ? null : sl.g;
+  if (sl.id === 'game' && key && QUIZ[key]) GUIDE.splice(k + 1, 0, { id: 'quiz', name: 'OX 퀴즈 · ' + (key === 'calib' ? '신체' : sl.name), steps: 2, ...QUIZ[key],
+    note: '반 전체가 머리 위로 두 팔로 O 또는 X를 만들어 보게 하세요. [다음]을 누르면 정답이 나와요.' });
+}
+GUIDE.splice(GUIDE.findIndex(x => x.id === 'common') + 1, 0, { id: 'quiz', name: 'OX 퀴즈 · 공통 규칙', steps: 2, q: '대표가 아닌 친구가 답을 크게 말해 줘도 된다?', a: 'X', why: '감점이에요! 응원과 박수만 마음껏 해요.', note: '반 전체가 O·X를 만들어 보게 하세요.' });
+const RULE_KEY = { motion: 'calib' };   // 게임 직전 규칙 카드: 신체영역은 시작 자세 설명을 보여 준다
+function guideEntry(gid) { const k = RULE_KEY[gid] || gid; return GUIDE.find(x => x.id === 'game' && x.g === k); }
+function guideRules(gid) { const e = guideEntry(gid); return e ? e.rules : []; }
+function guideRuleCard(gid) {
+  const e = guideEntry(gid); if (!e) return null;
+  const show = h('div', { class: 'gdShow' }), cap = h('div', { class: 'cap' });
+  e.shots.forEach(([src], k) => show.append(h('img', { src: GIMG(src), alt: '', class: k ? '' : 'on' })));
+  show.append(cap); cap.textContent = e.shots[0][1];
+  let k = 0; const iv = setInterval(() => { if (!show.isConnected) return clearInterval(iv); k = (k + 1) % e.shots.length;
+    show.querySelectorAll('img').forEach((im, j) => im.classList.toggle('on', j === k)); cap.textContent = e.shots[k][1]; }, 3400);
+  const ol = h('ol'); e.rules.forEach(r => { const li = h('li'); li.innerHTML = r; ol.append(li); });
+  return h('div', { class: 'gdGame rr' }, show, h('div', { class: 'gdRules' }, ol));
+}
 const MOTION6 = [
   ['마음 바구니', '두 손으로 바구니를 들고 좋은 말(하트)만 담기', '#ffc2d1'],
   ['두더지 잡기', '나타난 두더지를 손발로 빠르게 터치', '#caffbf'],
@@ -149,6 +170,20 @@ table.gdPick td:focus { border-color: var(--gold); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .4vw; }
 .pc { background: #0e0c08; border: 1px solid var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 2.4vh; outline: none; overflow: hidden; white-space: nowrap; min-height: 4.4vh; }
 .pc:focus { border-color: var(--gold); } .pc:empty::before { content: attr(data-ph); color: #4d4536; font-size: 1.7vh; }
+.gd.gdQuiz .qQ { font-size: 5.4vh; font-weight: 900; max-width: 80vw; line-height: 1.35; }
+.qOX { display: flex; gap: 8vw; } .qOX div { width: 24vh; height: 24vh; border-radius: 50%; display: grid; place-items: center; font-size: 17vh; font-weight: 900; transition: all .5s; }
+.qOX .o { color: #4aa8ff; border: 1.2vh solid #4aa8ff; } .qOX .x { color: #ff5a6e; border: 1.2vh solid #ff5a6e; border-radius: 22px; }
+.gd.rev .qOX div:not(.right) { opacity: .15; transform: scale(.8); } .gd.rev .qOX .right { transform: scale(1.12); box-shadow: 0 0 60px rgba(243,210,127,.5); }
+.qWhy { font-size: 3.4vh; color: var(--gold); font-weight: 800; opacity: 0; transform: translateY(10px); transition: all .5s .3s; max-width: 80vw; } .gd.rev .qWhy { opacity: 1; transform: none; }
+.readyRules { height: 100%; display: flex; flex-direction: column; gap: 1.6vh; padding: 2vh 2.4vw 1vh; box-sizing: border-box; }
+.readyRules .rrHead { display: flex; align-items: baseline; gap: 1vw; } .readyRules .rrHead span { color: var(--violet); font-size: 2vh; letter-spacing: .3em; }
+.readyRules .rrHead b { font-size: 5vh; color: var(--gold); } .readyRules .rrHead em { font-style: normal; margin-left: auto; color: var(--mute); font-size: 2vh; }
+.readyRules .gdGame.rr { flex: 1; min-height: 0; } .readyRules .warn { text-align: center; margin: 0; font-size: 2.2vh; }
+.readyRules .seats { justify-content: center; }
+.ruleCard { max-width: 820px; margin: 3vh auto; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 3vh 3vw; text-align: center; }
+.ruleCard h2 { margin: .6vh 0 2vh; color: var(--gold); font-size: 30px; } .ruleCard .sub { color: var(--mute); }
+.ruleList { text-align: left; margin: 0 0 3vh; padding-left: 1.4em; display: flex; flex-direction: column; gap: 14px; font-size: 21px; line-height: 1.5; } .ruleList b { color: var(--gold); }
+.ruleBtn { font-size: 26px; padding: 16px 40px; } .ruleBtn:disabled { opacity: .9; background: #1c3a2c; color: var(--green); border-color: var(--green); }
 .gdCheck { display: flex; flex-direction: column; gap: 1.6vh; font-size: 2.8vh; text-align: left; }
 .gdCheck div::before { content: '☐ '; color: var(--gold); }
 .gdSeats { display: flex; gap: 1vw; justify-content: center; } .gdSeats i { width: 7vh; height: 5vh; border-radius: 8px; border: 2px dashed var(--line); display: grid; place-items: center; font-style: normal; font-size: 3vh; }
@@ -219,6 +254,7 @@ function guideBoard(main, cls, mem) {
   if (sl.id === 'mdex' && mem.sub !== g.sub) { mem.sub = g.sub; const f = main.querySelector('iframe'); const st = main.querySelector('.pg');
     if (st) st.textContent = `${g.sub + 1} / ${sl.steps}단계`;
     if (f) { try { f.contentWindow.postMessage({ guideStep: g.sub }, '*'); } catch (e) {} } }
+  if (sl.id === 'quiz' && mem.sub !== g.sub) { mem.sub = g.sub; const r = main.querySelector('.gd'); if (r) r.classList.toggle('rev', g.sub >= 1); if (g.sub >= 1 && typeof SFX !== 'undefined') try { SFX.win(); } catch (e) {} }
   if (sl.id === 'practice') {
     const left = PRACTICE_MS - (hostNow() - g.t), t = main.querySelector('.gdTimer');
     if (t) { t.textContent = fmtTime(left); t.classList.toggle('low', left < 60000); }
@@ -264,6 +300,13 @@ function buildSlide(root, sl, cls, mem) {
     root.append(head('EXAMPLE', '머토쿠 예시 사건 · 함께 풀어 봐요', '1 / ' + sl.steps + '단계'),
       h('div', { class: 'gdFrame' }, h('iframe', { src: '../games/murdoku.html?guide&step=' + ((S.guide || {}).sub || 0), title: '머토쿠 예시' })));
     mem.sub = (S.guide || {}).sub || 0;
+  } else if (sl.id === 'quiz') {
+    root.classList.add('gdQuiz');
+    root.append(head('OX QUIZ', sl.name.replace('OX 퀴즈 · ', '') + ' 퀴즈'), h('div', { class: 'gdCenter' },
+      h('div', { class: 'qQ' }, 'Q. ' + sl.q),
+      h('div', { class: 'qOX' }, h('div', { class: 'o' + (sl.a === 'O' ? ' right' : '') }, 'O'), h('div', { class: 'x' + (sl.a === 'X' ? ' right' : '') }, 'X')),
+      h('div', { class: 'qWhy' }, '정답 ' + sl.a + ' · ' + sl.why)));
+    mem.sub = -1;
   } else if (sl.id === 'common') {
     root.append(head('RULES', '모든 게임 공통 규칙'), h('div', { class: 'gdCenter' }, h('div', { class: 'gdRulesBig' },
       html('div', '', '<i>💺</i>대표석에는 <b>크롬북 4대</b>. 게임마다 그 게임 대표 4명이 앉아요.'),
