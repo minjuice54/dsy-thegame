@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CASE 02 · 교무실의 농구공</title>
+<title>CASE 02 · 굴러다니는 농구공</title>
 <style>
 :root{
   --ink:#100d0a; --gold:#d7b56d; --cream:#f3e7c9; --red:#a92e28;
@@ -139,6 +139,7 @@ body{display:grid;place-items:center}
 #soundLabel{position:absolute;right:35px;top:90px;z-index:50;font:13px Georgia,serif;letter-spacing:.22em;color:#d4bd8c;opacity:.65}
 @media (max-width:900px){.caption{font-size:19px;bottom:85px}.letterbox{height:42px}.start-title{font-size:34px}.start-sub{font-size:14px}.action-btn{font-size:17px;padding:12px 28px}.polaroid{width:18%;height:230px;padding:8px 8px 35px}.polaroid .name{font-size:14px}.q-stamp{width:50px;height:50px;font-size:40px}.file-card{width:65%;height:55%;padding:4%}.file-title{font-size:34px}.file-evidence{font-size:17px}.file-stamp{font-size:22px}}
 </style>
+<style>/* 증거물이 있던 방을 알려 주지 않도록: 사무실 그림 대신 복도 */ #office .office-room { background: url(assets/spot/13_rep4_round2_hallway_A.webp) center / cover; } #office .office-room > div { display: none; } #office .caption { background: rgba(10,8,5,.72); border-radius: 14px; padding: 10px 22px; }</style>
 </head>
 <body>
 <div id="stage">
@@ -214,7 +215,7 @@ body{display:grid;place-items:center}
   <div id="startScreen">
     <div class="start-kicker">THE CASEBOARD · MURTOKU</div>
     <div class="start-title">CASE 02</div>
-    <div class="start-sub">교무실의 농구공</div>
+    <div class="start-sub">굴러다니는 농구공</div>
     <button id="play" class="action-btn">▶ 재생</button>
   </div>
   <button id="replay" class="action-btn">↻ 다시 보기</button>
@@ -307,7 +308,7 @@ function runTimeline(){
   later(()=>{ showScene('gym'); whoosh(); typeInto(document.getElementById('gymCaption'),'체육 수업이 끝난 2시 20분.',62,320); },1500);
 
   // 5s: office
-  later(()=>{ showScene('office'); whoosh(); typeInto(document.getElementById('officeCaption1'),'교무실 한가운데로 농구공 하나가 굴러 들어왔다.',42,220); },5000);
+  later(()=>{ showScene('office'); whoosh(); typeInto(document.getElementById('officeCaption1'),'복도 끝, 계단 아래로 농구공 하나가 굴러 내려왔다.',42,220); },5000);
   later(()=>{ typeInto(document.getElementById('officeCaption2'),'정리 당번은 분명 다 넣었다고 하는데…',47,0); },7350);
   later(()=>{ thud(); },8050);
 
@@ -316,7 +317,7 @@ function runTimeline(){
   [10750,11550,12350,13150].forEach(t=>later(thud,t));
 
   // 14s: final file
-  later(()=>{ showScene('final'); whoosh(); typeInto(document.getElementById('fileTitle'),'교무실의 농구공',115,250); },14000);
+  later(()=>{ showScene('final'); whoosh(); typeInto(document.getElementById('fileTitle'),'굴러다니는 농구공',115,250); },14000);
   later(()=>{ stamp(); },16000);
   later(()=>{
     playing=false; stopAmbient(); replayBtn.classList.add('show'); progress.style.width='100%';

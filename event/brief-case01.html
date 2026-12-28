@@ -174,13 +174,13 @@ body{display:grid;place-items:center}
   <section id="corridor" class="scene">
     <div class="hall-pan">
       <div class="hall-bg"></div><div class="hall-floor"></div><div class="floor-line l1"></div><div class="floor-line l2"></div>
-      <div class="hall-door"><div class="door-plate">교무실</div></div>
+      <div class="hall-door"><div class="door-plate">창고</div></div>
       <div class="hall-wall-frame"></div><div class="trashcan"></div>
       <div class="tray-evidence" id="tray">
         <div class="rice"></div><div class="eggplant"></div>
       </div>
     </div>
-    <div class="time-tag" id="hallTime">PM 1:12 · 교무실 앞</div>
+    <div class="time-tag" id="hallTime">PM 1:12 · 2층 복도</div>
     <div class="flashlight"></div>
     <div class="evidence-tag" id="evidenceTag">증거 · 버려진 식판</div>
     <div class="caption" id="hallCaption"></div>
@@ -311,7 +311,7 @@ function play(){
   [1900,2400,2900,3400,3900].forEach(t=>later(tick,t));
   // Corridor: 4.7s–11.3s
   later(()=>{showScene("corridor");$("hallTime").classList.add("show");whoosh();},4700);
-  later(()=>typeInto($("hallCaption"),"교무실 앞 복도에서…",75),4900);
+  later(()=>typeInto($("hallCaption"),"2층 복도 쓰레기통 옆에서…",75),4900);
   later(()=>{typeInto($("hallCaption"),"반찬이 그대로 남은 식판이 발견됐다!",58);whoosh();},6550);
   later(()=>{$("tray").classList.add("show");click();},7200);
   later(()=>{$("evidenceTag").classList.add("show");thump();},7900);
