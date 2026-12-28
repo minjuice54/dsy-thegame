@@ -39,7 +39,7 @@ function frame(box, view) {
 const send = (f, msg) => { try { f.contentWindow.postMessage(msg, '*'); } catch (e) {} };
 
 // 사건 브리핑 영상 (전자칠판에서만 재생, 대표 크롬북은 아래 글 카드). 영상이 없는 사건은 글 카드
-const BRIEF_VID = { 0: { src: 'brief-case01.html', ms: 19400 }, 1: { src: 'brief-case02.html', ms: 18000 } };
+const BRIEF_VID = { 0: { src: 'brief-case01.html', ms: 19400 }, 1: { src: 'brief-case02.html', ms: 18000 }, 2: { src: 'brief-case03.html', ms: 19400 } };
 const ON_BOARD = new URLSearchParams(location.search).get('role') === 'board';
 // 사건 브리핑 화면 (전자칠판·대표 크롬북 공통, 다음 문제 3·2·1 자리에)
 function intro(ov, R, left) {
