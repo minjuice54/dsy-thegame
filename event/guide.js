@@ -174,6 +174,8 @@ table.gdT tr.sum td { border-top: 2px solid var(--gold); font-weight: 900; }
 .gdMo { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 1.4vw; }
 .gdMo .c { border-radius: 16px; padding: 2.4vh 1.6vw; color: #1d1a15; display: flex; flex-direction: column; gap: 1vh; animation: gdIn .5s both; }
 .gdMo .c small { font-weight: 900; opacity: .6; font-size: 1.9vh; } .gdMo .c b { font-size: 3.6vh; } .gdMo .c span { font-size: 2.5vh; line-height: 1.4; }
+.gdMini { margin-left: auto; align-self: center; display: flex; align-items: center; gap: .8vw; background: #0e0c08; border: 1px solid var(--line); border-radius: 12px; padding: .5vh .8vw; }
+.gdMini .gdQR { padding: .4vh; border-radius: 6px; } .gdMini .gdQR img { width: 8vh; height: 8vh; } .gdMini small { display: block; font-size: 1.7vh; color: var(--mute); } .gdMini b { font-size: 2.3vh; color: var(--gold); }
 .gdFrame { flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #000; }
 .gdFrame iframe { width: 100%; height: 100%; border: 0; display: block; }
 .gdRulesBig { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6vw; width: 86vw; }
@@ -347,7 +349,10 @@ function buildSlide(root, sl, cls, mem) {
       h('div', { class: 'gdMo' }, ...MOTION6.map(([n, d, c], i) => { const e = h('div', { class: 'c', style: `background:${c};animation-delay:${i * 0.12}s` }, h('small', {}, (i + 1) + '번'), h('b', {}, n), h('span', {}, d)); return e; })),
       html('div', 'gdSmall', '대표가 칠판에서 2m 앞 바닥 테이프에 서서 양팔을 벌리면 시작! · 1등 반 기준 비율로 6게임 평균 × 200점'));
   } else if (sl.id === 'mdex') {
-    root.append(head('EXAMPLE', '머토쿠 예시 사건 · 함께 풀어 봐요', '1 / ' + sl.steps + '단계'),
+    const hdx = head('EXAMPLE', '머토쿠 예시 사건 · 함께 풀어 봐요', '1 / ' + sl.steps + '단계');
+    hdx.append(h('div', { class: 'gdMini' }, h('div', { class: 'gdQR' }, h('img', { src: GIMG('qr-practice.png'), alt: '' })),
+      h('div', {}, h('small', {}, '아직 못 들어왔다면'), h('b', {}, PRACTICE_URL))));
+    root.append(hdx,
       h('div', { class: 'gdFrame' }, h('iframe', { src: '../games/murdoku.html?guide&step=' + ((S.guide || {}).sub || 0), title: '머토쿠 예시' })));
     mem.sub = (S.guide || {}).sub || 0;
   } else if (sl.id === 'quiz') {
