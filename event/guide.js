@@ -9,6 +9,7 @@ const REP_SHORT = '숏.한국/dsy/대표';
 const REP_URL_TEXT = 'minjuice54.github.io/dsy-thegame/event/?role=rep';
 const GIMG = n => 'assets/guide/' + n;
 
+const GKEY = sl => sl ? sl.id + '|' + sl.name : '';
 const GUIDE = [
   { id: 'pre', name: '연습게임 접속 (방송 전)',
     note: '방송 전 대기 화면이에요. 크롬북을 꺼내 연습게임에 접속해 보게 하고, 일찍 온 반은 미리 해 봐도 돼요. 방송을 시작할 때 "크롬북을 덮어 주세요" 하고 [다음 ▶]을 누르면 로고 화면이 나와요.' },
@@ -236,10 +237,10 @@ function guideHost(S, publish, now, online) {
     h('div', { class: 'gNow', id: 'gNow' }), h('div', { class: 'gNote', id: 'gNote' }), h('div', { class: 'gExtra', id: 'gExtra' }));
   anchor.prepend(box);
   const G = () => S.guide || (S.guide = { i: 0, sub: 0, t: now() });
-  const go = (i, sub) => { const g = G(); i = Math.max(0, Math.min(GUIDE.length - 1, i)); if (i !== g.i) g.t = now(); g.i = i; g.sub = sub; S.phase = 'guide'; publish(); };
+  const go = (i, sub) => { const g = G(); i = Math.max(0, Math.min(GUIDE.length - 1, i)); if (i !== g.i) g.t = now(); g.i = i; g.k = GKEY(GUIDE[i]); g.sub = sub; S.phase = 'guide'; publish(); };
   const next = () => { const g = G(), sl = GUIDE[g.i]; if (sl.steps && g.sub < sl.steps - 1) go(g.i, g.sub + 1); else go(g.i + 1, 0); };
   const prev = () => { const g = G(); if (g.sub > 0) go(g.i, g.sub - 1); else go(g.i - 1, 0); };
-  $('gStart').onclick = () => { S.guide = { i: 0, sub: 0, t: now() }; S.phase = 'guide'; publish(); };
+  $('gStart').onclick = () => { S.guide = { i: 0, k: GKEY(GUIDE[0]), sub: 0, t: now() }; S.phase = 'guide'; publish(); };
   $('gNext').onclick = next; $('gPrev').onclick = prev;
   $('gTimer').onclick = () => { G().t = now(); publish(); };
   $('gEnd').onclick = () => { S.phase = 'lobby'; publish(); };
@@ -274,7 +275,10 @@ function seatCounts(S) {
 
 // ---------- 전자칠판 ----------
 function guideBoard(main, cls, mem) {
-  const g = S.guide || { i: 0, sub: 0, t: 0 }, sl = GUIDE[g.i] || GUIDE[0];
+  const g = S.guide || { i: 0, sub: 0, t: 0 };
+  // 진행자 화면과 전자칠판의 앱 버전이 달라 슬라이드 순서가 다를 때도 같은 화면이 나오도록 이름으로 찾는다
+  let bi = g.k ? GUIDE.findIndex(x => GKEY(x) === g.k) : -1; if (bi < 0) bi = g.i;
+  const sl = GUIDE[bi] || GUIDE[0];
   const key = g.i + ':' + g.t;
   if (mem.key !== key || !main.querySelector('.gd')) {
     clearInterval(mem.iv); mem.key = key; mem.sub = -1;

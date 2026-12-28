@@ -179,7 +179,7 @@ function runHost() {
     feed(text) { S.feed.unshift({ t: now(), text }); S.feed = S.feed.slice(0, 30); }
   };
   function publish() {
-    S.v++; S.hostNow = now();
+    S.v++; S.hostNow = now(); S.appv = APPV;
     S.online = Object.keys(lastSeen).filter(online);
     T.publishState(S);
     try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) {}
@@ -353,7 +353,14 @@ function runHost() {
 // =====================================================================
 let S = null, offset = 0;
 const hostNow = () => Date.now() - offset;
-function onState(f) { T.onState(s => { if (!s) return; if (S && s.v < S.v && s.hostNow <= S.hostNow) return; offset = Date.now() - s.hostNow; S = fixState(s); f(); }); }
+// 배포 버전: 진행자 화면이 더 새 버전이면 전자칠판·대표 크롬북이 한 번 스스로 새로고침해 같은 앱으로 맞춘다
+const APPV = (() => { try { return new URL(document.currentScript.src).searchParams.get('v') || ''; } catch (e) { return ''; } })();
+function checkVersion(s) {
+  if (!APPV || !s.appv || s.appv <= APPV) return;
+  const k = 'dsy-reload-' + s.appv; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) { return; }
+  location.reload();
+}
+function onState(f) { T.onState(s => { if (!s) return; checkVersion(s); if (S && s.v < S.v && s.hostNow <= S.hostNow) return; offset = Date.now() - s.hostNow; S = fixState(s); f(); }); }
 
 // ---------- 효과음 (전자칠판, 소리 파일 없이 직접 합성) ----------
 const SFX = (() => {
