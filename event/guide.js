@@ -62,10 +62,11 @@ const AREAS6 = [
   ['추리영역', '머토쿠', '단서를 모아 범인을 지목하라!', 'murdoku1.webp', '4교시']
 ];
 const QUIZ = {"flags": {"q": "국기는 몇 개를 골라도 제출할 수 있다?", "a": "X", "why": "정해진 개수를 딱 맞춰야 제출돼요. (시간이 끝나면 고른 만큼 자동 제출)"}, "spot": {"q": "틀리게 제출하면 내가 한 표시가 모두 지워진다?", "a": "X", "why": "맞은 곳은 초록 체크로 남아요! 나머지만 다시 찾으면 돼요."}, "cube": {"q": "틀리면 바로 다시 답을 낼 수 있다?", "a": "X", "why": "10초 기다려야 해요. 기회는 문제마다 2번! 찍으면 손해예요."}, "calib": {"q": "모션 게임을 시작할 때는 양팔을 벌리고 가만히 서 있어야 한다?", "a": "O", "why": "카메라가 양팔 벌린 사람을 대표로 알아보고 화면을 맞춰요. 다른 친구는 팔을 벌리면 안 돼요!"}, "word": {"q": "한 반이 정답을 맞히면 바로 다음 단어로 넘어간다?", "a": "X", "why": "세 반이 맞힐 때까지 힌트가 계속 열려요. 먼저 맞힌 세 반이 30·20·10점!"}, "murdoku": {"q": "의자·러그·침대 칸에는 사람이 있을 수 있다?", "a": "O", "why": "앉거나 누워 있을 수 있어요! 책상·화분·사물함 칸에는 설 수 없어요."}};
-// 게임 설명 뒤마다 OX 퀴즈 (다음을 누르면 정답 공개). 신체는 시작 자세 화면 뒤
+const QUIZ_ON = ['murdoku'];   // 시간 때문에 머토쿠 + 공통 규칙 퀴즈만 (나머지는 QUIZ에 남겨 둠)
+// 게임 설명 뒤 OX 퀴즈 (다음을 누르면 정답 공개). 신체는 시작 자세 화면 뒤
 for (let k = GUIDE.length - 1; k >= 0; k--) {
   const sl = GUIDE[k], key = sl.g === 'motion' ? null : sl.g;
-  if (sl.id === 'game' && key && QUIZ[key]) GUIDE.splice(k + 1, 0, { id: 'quiz', name: 'OX 퀴즈 · ' + (key === 'calib' ? '신체' : sl.name), steps: 2, ...QUIZ[key],
+  if (sl.id === 'game' && key && QUIZ[key] && QUIZ_ON.includes(key)) GUIDE.splice(k + 1, 0, { id: 'quiz', name: 'OX 퀴즈 · ' + (key === 'calib' ? '신체' : sl.name), steps: 2, ...QUIZ[key],
     note: '반 전체가 머리 위로 두 팔로 O 또는 X를 만들어 보게 하세요. [다음]을 누르면 정답이 나와요.' });
 }
 GUIDE.splice(GUIDE.findIndex(x => x.id === 'common') + 1, 0, { id: 'quiz', name: 'OX 퀴즈 · 공통 규칙', steps: 2, q: '대표가 아닌 친구가 답을 크게 말해 줘도 된다?', a: 'X', why: '감점이에요! 응원과 박수만 마음껏 해요.', note: '반 전체가 O·X를 만들어 보게 하세요.' });
