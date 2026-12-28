@@ -35,7 +35,7 @@
   <h1>게임 연습하기</h1>
   <p class="lead">본경기 전에 게임 방법을 익혀요. 연습 점수는 반 점수에 들어가지 않아요.<br>선생님이 설명한 게임을 눌러 연습을 시작해요.</p>
 
-  <div id="lockMsg" class="lockMsg">🔒 <b>머토쿠 배우기</b>를 먼저 끝내면 다른 게임이 열려요! (배우기 13단계, 약 3~4분)</div>
+  <div class="lockMsg">💡 모든 게임을 바로 연습할 수 있어요. <b>머토쿠</b>는 규칙이 가장 어려우니 <b>꼭 한 번은</b> 배우기를 해 보세요! (배우기 13단계, 약 3~4분)</div>
   <div class="grid">
     <a class="card first" id="mdCard" href="games/murdoku.html?solo"><div class="n">05 · 추리영역</div><b>머토쿠</b><span>단서를 읽고 용의자 자리를 찾아 범인을 밝혀요.</span><small>배우기 + 연습 2사건 · <b class="must">가장 먼저!</b></small></a>
     <a class="card" href="games/flags.html?solo"><div class="n">01 · 인지영역</div><b>만국기</b><span>지나가는 국기를 외웠다가, 보기에서 앞에서 본 국기를 골라요.</span><small>연습 3라운드</small></a>
@@ -47,18 +47,6 @@
 
   <p class="note"><b>대표가 아닌 친구도</b> 연습해 두면 응원할 때 더 재밌어요.<br>본경기 때 대표가 아닌 학생이 답을 소리 내어 말하면 <b>감점</b>이에요!</p>
 </main>
-<script>
-// 머토쿠 배우기를 끝내야 다른 게임이 열린다 (?all 이면 처음부터 모두 열림)
-(() => {
-  let done = new URLSearchParams(location.search).has('all');
-  try { done = done || localStorage.getItem('dsy-md-tut') === '1'; } catch (e) {}
-  const msg = document.getElementById('lockMsg');
-  if (done) { msg.classList.add('done'); msg.innerHTML = '🔓 머토쿠 배우기 완료! 이제 모든 게임을 연습할 수 있어요.'; return; }
-  document.querySelectorAll('a.card:not(#mdCard)').forEach(a => {
-    a.classList.add('locked');
-    a.addEventListener('click', e => { e.preventDefault(); msg.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(0)' }], { duration: 300 }); });
-  });
-})();
-</script>
+
 </body>
 </html>
