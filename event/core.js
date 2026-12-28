@@ -423,7 +423,7 @@ function rankScreen(el, st0) {
     list.append(h('div', { class: cl }, h('span', { class: 'rk' }, st.rank[c] + '등'), h('span', { class: 'cl' }, c + '반'), h('span', { class: 'gp' }, parts), h('span', { class: 'pt' }, st.tot[c] + '점')));
   });
   el.append(list);
-  if (step >= EV.CLASSES) { const ml = mvpLine(S, GAME_LIST.map(g => g.id).filter(id => S.done[id])); if (ml) el.append(ml); }
+  // 개인 MVP 표시는 하지 않기로 함 (12/28)
   if (prevStep >= 0 && step > prevStep) {                // 새로 공개된 반: 3·2·1등은 드럼롤 뒤에
     const pos = EV.CLASSES - step;
     if (pos <= 2) { SFX.roll(1.5); if (pos === 0) setTimeout(() => { SFX.fanfare(); confetti(); }, 1600); } else SFX.blip(EV.CLASSES - 1 - pos);
@@ -452,7 +452,6 @@ function confirmScreen(el, cls) {
       h('div', { class: 'raw' }, motion ? '' : String(Math.round((raw[c] || 0) * 10) / 10)), h('div', { class: 'ar' }, motion ? '' : '→'),
       h('div', { class: 'cv', style: d, 'data-n': cv[c], 'data-d': 450 + (EV.CLASSES - 1 - i) * STEP1 }, '0'))); });
   box1.append(t1);
-  const ml = mvpLine(S, [g.id]); if (ml) box1.append(ml);
   if (!g.blind) box1.append(h('div', { class: 'cs next' }, '잠시 뒤 종합 순위가 나와요…'));
   else box1.append(h('div', { class: 'cs next', style: 'color:var(--gold)' }, '🔒 종합 순위는 최종 발표 때 공개해요!'));
   el.append(box1);
