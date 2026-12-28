@@ -8,8 +8,10 @@ const REP_URL_TEXT = 'minjuice54.github.io/dsy-thegame/event/?role=rep';
 const GIMG = n => 'assets/guide/' + n;
 
 const GUIDE = [
-  { id: 'open', name: '오프닝',
-    note: 'DSY : THE GAME, 최강반을 가려라! 지금은 크롬북을 닫고 화면을 봐 주세요.' },
+  { id: 'pre', name: '연습게임 접속 (방송 전)',
+    note: '방송 전 대기 화면이에요. 크롬북을 꺼내 연습게임에 접속해 보게 하고, 일찍 온 반은 미리 해 봐도 돼요. 방송을 시작할 때 "크롬북을 덮어 주세요" 하고 [다음 ▶]을 누르면 로고 화면이 나와요.' },
+  { id: 'open', name: '오프닝 (로고)',
+    note: '"크롬북을 덮고 화면을 봐 주세요. DSY : THE GAME, 최강반을 가려라!"' },
   { id: 'areas', name: '6개 영역 소개',
     note: '여러분은 6개의 영역에서 대결을 펼칩니다! 기억력의 인지, 눈썰미의 관찰, 계산의 수리, 몸으로 하는 신체, 말의 언어, 머리를 쓰는 추리. 반에서 잘하는 친구가 다 다르니까 모두가 주인공이에요.' },
   { id: 'score', name: '점수 방식',
@@ -119,6 +121,15 @@ const MOTION6 = [
 .gd.gdTitle { align-items: center; justify-content: center; gap: 3vh; padding: 0; }
 .gd.gdTitle img { max-width: 92vw; max-height: 74vh; border-radius: 10px; animation: gdZoom 1.2s ease-out; }
 .gd.gdTitle .heroSub { font-size: 4.6vh; letter-spacing: .5em; color: var(--gold); font-weight: 900; }
+.gd.gdTitle { gap: 2vh; } .gd.gdTitle > img { max-height: 68vh; }
+.gd.gdPreSlide { gap: 4vh; justify-content: center; align-items: center; text-align: center; } .gdPreSlide .k { color: var(--gold); letter-spacing: .4em; font-size: 2.4vh; }
+.gdPreSlide .p1 { font-size: 6vh; font-weight: 900; } .gdPreSlide .p1 b { color: var(--gold); }
+.gdPreSlide .gdPre { animation: none; } .gdPreSlide .gdPre .gdQR img { width: 30vh; height: 30vh; } .gdPreSlide .gdPre .gdUrl { font-size: 6vh; }
+.gdPreSlide .gdPre .p2 { font-size: 3.2vh; line-height: 1.5; text-align: left; } .gdPreSlide .p3 { font-size: 3.4vh; color: #d9cba6; } .gdPreSlide .p3 b { color: #fff; }
+.gdPre { display: flex; align-items: center; gap: 2.4vw; background: rgba(14,12,8,.85); border: 1px solid var(--line); border-radius: 16px; padding: 1.8vh 2.4vw; animation: rise .6s .6s both; }
+.gdPre .gdQR img { width: 19vh; height: 19vh; } .gdPre .pTxt { display: flex; flex-direction: column; gap: 1.4vh; align-items: flex-start; }
+.gdPre .p1 { font-size: 3.4vh; font-weight: 800; } .gdPre .p1 b { color: var(--gold); } .gdPre .gdUrl { font-size: 4.6vh; padding: 1vh 1.8vw; }
+.gdPre .p2 { font-size: 2.6vh; color: #d9cba6; } .gdPre .p2 b { color: #fff; }
 @keyframes gdZoom { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: none; } }
 .gdAreasHead { text-align: center; } .gdAreasHead .k { font-size: 1.9vh; letter-spacing: .5em; color: var(--violet); font-family: "Courier New", monospace; }
 .gdAreasHead h2 { margin: .4vh 0 0; font-size: 6vh; color: var(--gold); animation: gdIn .6s both; }
@@ -273,6 +284,15 @@ function buildSlide(root, sl, cls, mem) {
   if (sl.id === 'open') {
     root.classList.add('gdTitle');
     root.append(h('img', { src: '../assets/title.jpg', alt: 'DSY : THE GAME' }), h('div', { class: 'heroSub' }, '최강반을 가려라'));
+  } else if (sl.id === 'pre') {                          // 방송 전 대기: 크롬북을 꺼내 연습게임에 미리 접속
+    root.classList.add('gdPreSlide');
+    root.append(h('div', { class: 'k mono' }, 'DSY : THE GAME · 최강반을 가려라'),
+      html('div', 'p1', '💻 크롬북을 꺼내 <b>연습게임</b>에 접속해 보세요!'),
+      h('div', { class: 'gdPre' },
+        h('div', { class: 'gdQR' }, h('img', { src: GIMG('qr-practice.png'), alt: '' })),
+        h('div', { class: 'pTxt' }, h('div', { class: 'gdUrl' }, PRACTICE_URL),
+          html('div', 'p2', '주소창에 입력하거나 QR을 찍어요.<br>먼저 들어온 친구는 <b>미리 해 봐도 돼요!</b>'))),
+      html('div', 'p3', '📢 방송이 시작되면 <b>크롬북을 덮고</b> 화면을 봐요.'));
   } else if (sl.id === 'areas') {
     const grid = h('div', { class: 'gdAreas' });
     AREAS6.forEach(([area, name, desc, img, per, icon], i) => grid.append(h('div', { class: 'a', style: `animation-delay:${0.5 + i * 0.45}s` },
