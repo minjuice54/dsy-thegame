@@ -74,6 +74,10 @@ for (let k = GUIDE.length - 1; k >= 0; k--) {
   if (sl.id === 'game' && key && QUIZ[key] && QUIZ_ON.includes(key)) GUIDE.splice(k + 1, 0, { id: 'quiz', name: 'OX 퀴즈 · ' + (key === 'calib' ? '신체' : sl.name), steps: 2, ...QUIZ[key], notes: QUIZ_NOTES[key],
     note: '반 전체가 머리 위로 두 팔로 O 또는 X를 만들어 보게 하세요. [다음]을 누르면 정답이 나와요.' });
 }
+{ // 머토쿠 OX 퀴즈는 예시 사건 다음에
+  const qi = GUIDE.findIndex(x => x.id === 'quiz' && x.name === 'OX 퀴즈 · 머토쿠');
+  if (qi >= 0) { const [q] = GUIDE.splice(qi, 1); GUIDE.splice(GUIDE.findIndex(x => x.id === 'mdex') + 1, 0, q); }
+}
 GUIDE.splice(GUIDE.findIndex(x => x.id === 'common') + 1, 0, { id: 'quiz', name: 'OX 퀴즈 · 공통 규칙', steps: 2, q: '대표가 아닌 친구가 답을 크게 말해 줘도 된다?', a: 'X', why: '감점이에요! 응원과 박수만 마음껏 해요.', note: '반 전체가 O·X를 만들어 보게 하세요.',
   notes: ["이번에도 O/X 퀴즈를 진행해 볼까요?\n대표가 아닌 친구가 답을 크게 말해 주면 될까요?", "분명히 다른 사람이 답을 이야기하면 감점이라고 얘기했습니다~? 주의해 주세요!"] });
 const RULE_KEY = { motion: 'calib' };   // 게임 직전 규칙 카드: 신체영역은 시작 자세 설명을 보여 준다
