@@ -4,6 +4,7 @@
 'use strict';
 const PRACTICE_URL = 'https://숏.한국/dsy/연습게임/';
 const PRACTICE_MS = 10 * 60 * 1000;
+const PICK_MS = 10 * 60 * 1000;     // 대표 정하기 제한 시간
 const REP_SHORT = '숏.한국/dsy/대표';
 const REP_URL_TEXT = 'minjuice54.github.io/dsy-thegame/event/?role=rep';
 const GIMG = n => 'assets/guide/' + n;
@@ -53,7 +54,7 @@ const GUIDE = [
   { id: 'practice', name: '연습 시간',
     note: '그러면 지금부터 10분간 연습 게임을 진행해 보도록 하겠습니다.\n머토쿠 연습 게임을 먼저 끝내고 관심 있는 게임 2~3개를 한 번 해 보세요.\n내가 재능 있는 것 같은 영역을 골랐다면 반 대표에 지원해 보세요.' },
   { id: 'pick', name: '대표 정하기',
-    note: '반별로 상의하여 영역별 대표를 정해요. 전자칠판 표를 눌러 이름을 써 넣을 수 있어요.\n각 반에 들어가 계시는 선생님께서는 종이에도 영역별 대표를 작성할 수 있도록 지도해 주십시오.\n각 영역별 대표를 작성한 종이는 교실에 두고 게임 진행에 참고하면 되겠습니다.' },
+    note: '반별로 상의하여 영역별 대표를 정해요. 전자칠판 표를 눌러 이름을 써 넣을 수 있어요.\n한 사람이 여러 번 출전하는 것은 괜찮지만, 한 번도 출전하지 않는 학생이 있으면 안 됩니다! 모두 한 번 이상 출전해 주세요.\n시간은 10분이에요. 화면이 넘어가면 더 이상 적을 수 없으니 시간 안에 꼭 다 적어 주세요.\n각 반에 들어가 계시는 선생님께서는 종이에도 영역별 대표를 작성할 수 있도록 지도해 주십시오.\n각 영역별 대표를 작성한 종이는 교실에 두고 게임 진행에 참고하면 되겠습니다.' },
   { id: 'seat', name: '대표석 준비',
     note: '대표 선정이 모두 끝난 반은 책상을 ㄷ자로 배치하고, 반장, 부반장, 선도부장까지 네 명의 크롬북을 대표용 크롬북으로 사용하겠습니다.\n네 명의 크롬북으로 대표용 웹앱에 접속해 주세요. (대표 링크: 숏.한국/dsy/대표)\n나머지 크롬북은 전부 넣어 주세요~' }
 ];
@@ -137,6 +138,12 @@ const MOTION6 = [
 .gdSeatRow { align-items: center; gap: 3vw; } .gdPlan svg { width: 40vw; max-height: 52vh; display: block; }
 .gdSeatR { display: flex; flex-direction: column; gap: 2.4vh; align-items: flex-start; } .gdSeatR .gdCheck b { color: var(--gold); }
 .gdSeatR .gdQR img { width: 16vh; height: 16vh; } .gdSeatR .gdUrl { font-size: 4.4vh; }
+.pkTime { margin-left: auto; display: flex; align-items: baseline; gap: 1vw; background: #0e0c08; border: 2px solid var(--line); border-radius: 14px; padding: .6vh 1.6vw; }
+.pkTime span { font-size: 2.2vh; color: var(--mute); } .pkTime b { font-family: "Courier New", monospace; font-size: 5.6vh; color: var(--silver); line-height: 1; } .pkTime i { font-style: normal; font-size: 2.2vh; color: var(--gold); }
+.pkTime.low { border-color: #ff8a8a; animation: pkBlink 1s infinite; } .pkTime.low b, .pkTime.over b { color: #ff8a8a; } .pkTime.over { border-color: #ff5a5a; background: #3a0e0e; animation: pkBlink .5s infinite; }
+@keyframes pkBlink { 50% { box-shadow: 0 0 2.4vh rgba(255,90,90,.7); } }
+.pkMsg b { color: #ff8a8a; }
+.pkRule { font-size: 2.8vh; font-weight: 700; background: rgba(243,210,127,.1); border: 1px solid var(--line); border-radius: 12px; padding: .9vh 1.4vw; } .pkRule b { color: var(--gold); }
 .gdPre { display: flex; align-items: center; gap: 2.4vw; background: rgba(14,12,8,.85); border: 1px solid var(--line); border-radius: 16px; padding: 1.8vh 2.4vw; animation: rise .6s .6s both; }
 .gdPre .gdQR img { width: 19vh; height: 19vh; } .gdPre .pTxt { display: flex; flex-direction: column; gap: 1.4vh; align-items: flex-start; }
 .gdPre .p1 { font-size: 3.4vh; font-weight: 800; } .gdPre .p1 b { color: var(--gold); } .gdPre .gdUrl { font-size: 4.6vh; padding: 1vh 1.8vw; }
@@ -225,7 +232,7 @@ function guideHost(S, publish, now, online) {
   const anchor = document.querySelector('#host main > div');
   const box = h('div', { class: 'box', id: 'hGuideBox' },
     h('h3', {}, '1교시 게임 설명 (누르면 7개 반 전자칠판이 함께 넘어가요 · 키보드 ← → 도 돼요)'),
-    h('div', { class: 'ctrl' }, h('button', { class: 'gold', id: 'gStart' }, '설명 시작'), h('button', { id: 'gPrev' }, '◀ 이전'), h('button', { class: 'pri', id: 'gNext' }, '다음 ▶'), h('button', { id: 'gTimer' }, '연습 타이머 다시 (10분)'), h('button', { id: 'gEnd' }, '설명 끝내기 → 대기 화면')),
+    h('div', { class: 'ctrl' }, h('button', { class: 'gold', id: 'gStart' }, '설명 시작'), h('button', { id: 'gPrev' }, '◀ 이전'), h('button', { class: 'pri', id: 'gNext' }, '다음 ▶'), h('button', { id: 'gTimer' }, '타이머 다시 (10분)'), h('button', { id: 'gEnd' }, '설명 끝내기 → 대기 화면')),
     h('div', { class: 'gNow', id: 'gNow' }), h('div', { class: 'gNote', id: 'gNote' }), h('div', { class: 'gExtra', id: 'gExtra' }));
   anchor.prepend(box);
   const G = () => S.guide || (S.guide = { i: 0, sub: 0, t: now() });
@@ -246,12 +253,13 @@ function guideHost(S, publish, now, online) {
     const on = S.phase === 'guide', g = G(), sl = GUIDE[g.i];
     $('gPrev').disabled = $('gNext').disabled = $('gEnd').disabled = !on;
     $('gStart').textContent = on ? '처음부터' : '설명 시작';
-    $('gTimer').classList.toggle('hide', !(on && sl.id === 'practice'));
+    $('gTimer').classList.toggle('hide', !(on && (sl.id === 'practice' || sl.id === 'pick')));
     $('gNow').textContent = on ? `${g.i + 1} / ${GUIDE.length} · ${sl.name}` + (sl.steps ? ` (${g.sub + 1}/${sl.steps}단계)` : '') + (GUIDE[g.i + 1] && !(sl.steps && g.sub < sl.steps - 1) ? `   → 다음: ${GUIDE[g.i + 1].name}` : '') : '설명 모드가 꺼져 있어요. [설명 시작]을 누르면 전자칠판이 설명 화면으로 바뀌어요.';
     $('gNote').textContent = on ? '진행 멘트: ' + ((sl.notes && sl.notes[g.sub]) || sl.note) : '';
     $('gNote').classList.toggle('hide', !on);
     let extra = '';
     if (on && sl.id === 'practice') extra = '연습 남은 시간 ' + fmtTime(PRACTICE_MS - (now() - g.t));
+    if (on && sl.id === 'pick') { const l = PICK_MS - (now() - g.t); extra = '대표 정하기 남은 시간 ' + fmtTime(l) + ' · 다음으로 넘기면 전자칠판의 대표 표에 더 이상 적을 수 없어요.'; }
     if (on && sl.id === 'seat') { const cnt = seatCounts(S); extra = '대표석 준비: ' + CLS().map(c => `${c}반 ${cnt[c]}/4`).join(' · '); }
     $('gExtra').textContent = extra;
   }
@@ -282,6 +290,12 @@ function guideBoard(main, cls, mem) {
     const left = PRACTICE_MS - (hostNow() - g.t), t = main.querySelector('.gdTimer');
     if (t) { t.textContent = fmtTime(left); t.classList.toggle('low', left < 60000); }
     const end = main.querySelector('.gdEnd'); if (end) end.classList.toggle('hide', left > 0);
+  }
+  if (sl.id === 'pick') {
+    const left = PICK_MS - (hostNow() - g.t), t = main.querySelector('.pkTime b'), box = main.querySelector('.pkTime');
+    if (t) { t.textContent = left > 0 ? fmtTime(left) : '0:00'; box.classList.toggle('low', left < 120000 && left > 0); box.classList.toggle('over', left <= 0); }
+    const msg = main.querySelector('.pkMsg'); if (msg) msg.innerHTML = left <= 0 ? '⏰ <b>시간 끝!</b> 빈칸이 있으면 지금 바로 채워요. 곧 화면이 넘어가요!' : left < 120000 ? '⏳ <b>2분도 안 남았어요!</b> 빈칸부터 채워요. 화면이 넘어가면 더 못 적어요.' : '칸을 눌러 이름을 써요 · 게임마다 대표 4명, 신체영역은 모두 14명 · <b>화면이 넘어가면 더 못 적어요!</b>';
+    const cells = main.querySelectorAll('.pc'), n = [...cells].filter(c => c.textContent.trim()).length, cnt = main.querySelector('.pkTime i'); if (cnt) cnt.textContent = `작성 ${n} / ${cells.length}칸`;
   }
   if (sl.id === 'seat') {
     const n = seatCounts(S)[cls], el = main.querySelector('.gdSeatN');
@@ -366,7 +380,8 @@ function buildSlide(root, sl, cls, mem) {
         h('div', { class: 'pcs two' }, coop ? h('div', { class: 'pair' }, cell(n + 'a', '1R 1번'), cell(n + 'b', '1R 2번')) : cell(n + '1', '1라운드'),
           coop ? h('div', { class: 'pair' }, cell(n + 'c', '2R 1번'), cell(n + 'd', '2R 2번')) : cell(n + '2', '2라운드'))));
     }
-    root.append(head('PLAYERS', cls + '반 게임 대표 정하기'), html('div', 'gdSmall', '칸을 눌러 이름을 써요 · 게임마다 대표 4명, 신체영역은 모두 14명'), h('div', { class: 'gdPick2' }, left, right));
+    const hd = head('PLAYERS', cls + '반 게임 대표 정하기'); hd.append(h('div', { class: 'pkTime' }, h('span', {}, '남은 시간'), h('b', {}, '10:00'), h('i', {}, '')));
+    root.append(hd, html('div', 'pkRule', '🙋 <b>모든 학생이 한 번 이상</b> 출전해야 해요! 한 사람이 <b>여러 게임에 나가는 것은 괜찮아요.</b>'), html('div', 'gdSmall pkMsg', ''), h('div', { class: 'gdPick2' }, left, right));
   } else if (sl.id === 'seat') {
     const plan = h('div', { class: 'gdPlan' }); plan.innerHTML = "<svg viewBox='0 0 420 330' xmlns='http://www.w3.org/2000/svg' font-family='sans-serif'><rect x='2' y='2' width='416' height='326' rx='10' fill='#14110c' stroke='#5a4a30' stroke-width='2'/><rect x='120' y='12' width='180' height='22' rx='4' fill='#f3d27f'/><text x='210' y='28' text-anchor='middle' font-size='13' font-weight='800' fill='#1a1408'>전자칠판</text><rect x='22' y='70' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='60' y='70' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='326' y='70' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='364' y='70' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='22' y='108' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='60' y='108' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='326' y='108' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='364' y='108' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='22' y='146' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='60' y='146' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='326' y='146' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='364' y='146' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='22' y='184' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='60' y='184' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='326' y='184' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='364' y='184' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='22' y='222' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='60' y='222' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='326' y='222' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='364' y='222' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='22' y='260' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='60' y='260' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='326' y='260' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='364' y='260' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='108' y='292' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='144' y='292' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='180' y='292' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='216' y='292' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='252' y='292' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='288' y='292' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='140' y='140' width='140' height='86' rx='10' fill='none' stroke='#f3d27f' stroke-width='2' stroke-dasharray='6 4'/><rect x='152' y='156' width='46' height='26' rx='4' fill='#f3d27f' fill-opacity='.9'/><text x='175' y='174' text-anchor='middle' font-size='12' font-weight='800' fill='#1a1408'>💻</text><rect x='152' y='192' width='46' height='26' rx='4' fill='#f3d27f' fill-opacity='.9'/><text x='175' y='210' text-anchor='middle' font-size='12' font-weight='800' fill='#1a1408'>💻</text><rect x='222' y='156' width='46' height='26' rx='4' fill='#f3d27f' fill-opacity='.9'/><text x='245' y='174' text-anchor='middle' font-size='12' font-weight='800' fill='#1a1408'>💻</text><rect x='222' y='192' width='46' height='26' rx='4' fill='#f3d27f' fill-opacity='.9'/><text x='245' y='210' text-anchor='middle' font-size='12' font-weight='800' fill='#1a1408'>💻</text><text x='210' y='246' text-anchor='middle' font-size='14' font-weight='900' fill='#f3d27f'>대표석 4자리</text><text x='210' y='274' text-anchor='middle' font-size='11' fill='#b9a77f'>나머지 학생은 ㄷ자로 둘러앉아요</text></svg>";
     root.append(head('SETUP', '책상 ㄷ자 배치 + 대표석 크롬북 준비'), h('div', { class: 'gdCenter' }, h('div', { class: 'gdRow gdSeatRow' }, plan,
