@@ -71,6 +71,7 @@ function standings(S, skip) {
   for (const g of GAME_LIST) {
     if (!S.done || !S.done[g.id] || g.id === skip) continue;
     per[g.id] = gameScore(S, g);
+    const ov = S.ovr && S.ovr[g.id]; if (ov) for (const c of CLS()) if (ov[c] != null && ov[c] !== '') per[g.id][c] = +ov[c];   // 진행자가 직접 고친 점수
     for (const c of CLS()) tot[c] += per[g.id][c];
   }
   for (const c of CLS()) tot[c] -= +(S.ded && S.ded[c] || 0);
@@ -138,7 +139,8 @@ function fbStrip(v) {
 }
 // 받은 state에서 빠진 목록을 채워 넣는다 (Firebase가 빈 목록을 지우기 때문)
 function fixState(s) {
-  for (const k of ['raw', 'done', 'ded', 'reps', 'boards', 'qn', 'mvp', 'joins', 'motion']) s[k] = s[k] || {};
+  for (const k of ['raw', 'done', 'ded', 'reps', 'boards', 'qn', 'mvp', 'joins', 'motion', 'bak', 'ovr']) s[k] = s[k] || {};
+  s.log = Array.isArray(s.log) ? s.log.filter(Boolean) : (s.log ? Object.values(s.log) : []);
   for (const k of ['feed', 'online', 'doneOrder']) s[k] = Array.isArray(s[k]) ? s[k] : (s[k] ? Object.values(s[k]) : []);
   if (s.race) { const R = s.race; for (const k of ['wins', 'extra']) R[k] = Array.isArray(R[k]) ? R[k].filter(Boolean) : (R[k] ? Object.values(R[k]) : []); R.subs = R.subs || {}; }
   for (const id in s.reps) { const r = s.reps[id]; if (r) { r.used = r.used || 0; r.lock = r.lock || 0; } }
@@ -157,17 +159,30 @@ function connBadge(el) {
 // =====================================================================
 //  진행자: state를 들고 판정한다
 // =====================================================================
-function runHost() {
+// 진행자 화면을 다른 컴퓨터(또는 저장이 지워진 브라우저)에서 열면 Firebase에 남은 점수를 불러온다
+async function loadHostState() {
+  let s = null; try { s = JSON.parse(localStorage.getItem('devilsplan-host-state') || 'null'); } catch (e) {}
+  if (s && s.ver === 1) return { s, from: 'local' };
+  let fresh = false; try { fresh = !!sessionStorage.getItem('dsy-fresh'); sessionStorage.removeItem('dsy-fresh'); } catch (e) {}
+  if (!dbUrl || fresh) return { s: null };
+  try {
+    const r = await fetch(dbUrl.replace(/\/+$/, '') + '/devilsplan/state.json'); const d = await r.json();
+    if (d && d.ver === 1) return { s: fixState(d), from: 'firebase' };
+  } catch (e) {}
+  return { s: null };
+}
+function runHost(loaded) {
   document.body.classList.add('role-host');
   const now = () => Date.now();
   const lastSeen = {};
   const SAVE = 'devilsplan-host-state';
-  let S;
-  try { S = JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { S = null; }   // 진행자 화면을 새로고침해도 점수 유지
+  let S = loaded && loaded.s;                         // 진행자 화면을 새로고침해도 점수 유지 (없으면 Firebase에서)
   if (!S || S.ver !== 1) S = { ver: 1, v: 0, phase: 'lobby', game: null, run: 0, raw: {}, done: {}, ded: {}, reps: {}, boards: {}, race: null, feed: [] };
   S.paused = S.paused || false;
   S.qn = S.qn || {}; S.mvp = S.mvp || {}; S.doneOrder = S.doneOrder || []; S.rankStep = S.rankStep || 0;
   if (S.sound == null) S.sound = true;
+  S.bak = S.bak || {}; S.ovr = S.ovr || {}; S.log = Array.isArray(S.log) ? S.log : (S.log ? Object.values(S.log) : []);
+  if (loaded && loaded.from === 'firebase') setTimeout(() => { S.feed.unshift({ t: Date.now(), text: '이 컴퓨터에 저장된 점수가 없어서 Firebase에 있던 점수를 불러왔어요' }); publish(); }, 0);
   const online = id => now() - (lastSeen[id] || 0) < EV.ONLINE_MS;
   const repsOnline = () => Object.keys(S.reps).filter(id => online(id) && S.reps[id].run === S.run);
   const ctx = {                                         // 게임 코드가 쓰는 도구
@@ -188,6 +203,8 @@ function runHost() {
 
   // ---- 경기 흐름 ----
   function selectGame(id) {
+    if (S.done[id]) S.bak[id] = { raw: S.raw[id] || {}, qn: S.qn[id] || 0, mvp: S.mvp[id] || {}, motion: id === 'motion' ? (S.motion || {}) : null, ovr: S.ovr[id] || null, at: now() };   // 다시 하기 전 점수 보관 → [되돌리기]
+    if (S.ovr[id]) delete S.ovr[id];
     S.game = id; S.run++; S.phase = 'ready'; S.joins = {}; S.paused = false; S.race = null; S.gameEnd = 0; S.feed = [];
     S.raw[id] = {}; S.qn[id] = 0; S.mvp[id] = {};        // 다시 하면 그 게임 점수는 새로
     if (id === 'motion') S.motion = {};
@@ -206,7 +223,20 @@ function runHost() {
     if (S.phase !== 'play') return;
     const P = PLUGINS[S.game];
     if (P && P.host && P.host.end) P.host.end(ctx);
-    S.phase = 'over'; S.done[S.game] = true; S.doneOrder.push(S.game); S.paused = false; publish();
+    S.phase = 'over'; S.done[S.game] = true; S.doneOrder.push(S.game); S.paused = false;
+    logScores(S.game); publish();
+  }
+  function logScores(id) {                             // 게임이 끝날 때마다 점수를 기록해 둔다 (사진 찍어 두기용)
+    const gg = GAME(id); if (!gg) return; const sc = gameScore(S, gg);
+    S.log.push({ t: now(), g: id, s: CLS().map(c => sc[c]) }); S.log = S.log.slice(-30);
+  }
+  function restoreGame(id) {                           // 다시 하느라 지운 점수를 그대로 되살린다
+    const b = S.bak[id]; if (!b) return;
+    if (S.game === id && ['ready', 'play', 'over'].includes(S.phase)) { S.phase = 'lobby'; S.race = null; S.paused = false; S.gameEnd = 0; }
+    S.raw[id] = b.raw || {}; S.qn[id] = b.qn || 0; S.mvp[id] = b.mvp || {}; if (b.motion) S.motion = b.motion; if (b.ovr) S.ovr[id] = b.ovr;
+    S.done[id] = true; if (!S.doneOrder.includes(id)) S.doneOrder.push(id);
+    delete S.bak[id];
+    S.feed.unshift({ t: now(), text: GAME(id).name + ' 점수를 되돌렸어요' }); publish();
   }
   function pause() {
     if (S.phase !== 'play') return;
@@ -278,8 +308,13 @@ function runHost() {
   $('host').classList.remove('hide');
   connBadge($('hConn')); T.startHost();
   const gl = $('hGames');
-  GAME_LIST.forEach((g, i) => gl.append(h('button', { 'data-g': g.id, onclick: () => { if (S.phase === 'play' && !confirm('지금 게임을 끝내지 않고 바꿀까요?')) return; selectGame(g.id); } },
-    h('small', {}, (i + 1) + '. ' + g.area), h('b', {}, g.name))));
+  const ask = (msg, word) => { const a = prompt(msg + `\n\n계속하려면 "${word}"를 입력하세요.`); return a != null && a.replace(/\s/g, '') === word; };
+  GAME_LIST.forEach((g, i) => gl.append(h('button', { 'data-g': g.id, onclick: () => {
+    if (g.id === S.game && S.phase === 'ready') return;                       // 이미 안내 중인 게임
+    if (S.phase === 'play' && !ask(`지금 "${GAME(S.game).name}" 게임이 진행 중이에요. 끝내지 않고 바꾸면 그 게임은 점수 없이 멈춰요.`, '바꾸기')) return;
+    if (S.done[g.id] && !ask(`"${g.name}"은(는) 이미 끝나서 점수가 확정된 게임이에요. 다시 하면 이 게임 점수가 0부터 다시 시작해요. (지운 점수는 [관리]의 되돌리기로 살릴 수 있어요)`, '다시')) return;
+    selectGame(g.id); } },
+    h('small', {}, (i + 1) + '. ' + g.area), h('b', {}, g.name), h('span', { class: 'lk' }, '✓ 끝남 · 점수 확정'))));
   $('hStart').onclick = startGame;
   $('hPause').onclick = pause;
   $('hEnd').onclick = () => { if (confirm('이 게임을 지금 끝낼까요?')) endGame(); };
@@ -291,8 +326,12 @@ function runHost() {
   $('hRankNext').onclick = () => { if (S.phase === 'rank' && S.rankStep < EV.CLASSES) { S.rankStep++; publish(); } };
   $('hRankAll').onclick = () => { if (S.phase === 'rank') { S.rankStep = EV.CLASSES; publish(); } };
   $('hSound').checked = S.sound; $('hSound').onchange = () => { S.sound = $('hSound').checked; publish(); };
-  $('hReset').onclick = () => { if (confirm('모든 점수와 기록을 지울까요? (행사 전 리허설 뒤에만)')) { localStorage.removeItem(SAVE); location.reload(); } };
+  $('hReset').onclick = () => {
+    if (!ask('모든 반의 점수와 기록을 지워요. 행사 전 리허설이 끝난 뒤에만 쓰세요. 행사 중에는 절대 누르지 마세요!', '초기화')) return;
+    try { localStorage.setItem('devilsplan-host-backup-' + Date.now(), JSON.stringify(S)); localStorage.removeItem(SAVE); sessionStorage.setItem('dsy-fresh', '1'); } catch (e) {}
+    location.reload(); };
 
+  addEventListener('beforeunload', e => { if (S.phase === 'play' || Object.keys(S.done).length) { e.preventDefault(); e.returnValue = ''; } });   // 실수로 창을 닫지 않게
   function renderHost() {
     const g = GAME(S.game), st = standings(S);
     if (guideUI) guideUI();
@@ -307,6 +346,8 @@ function runHost() {
     $('hStart').textContent = g && g.untimed ? '게임 시작' : `게임 시작 (${Math.round(((g && g.ms) || EV.GAME_MS) / 60000)}분)`;
     $('hPause').disabled = S.phase !== 'play'; $('hPause').textContent = S.paused ? '다시 시작' : '일시정지';
     $('hEnd').disabled = S.phase !== 'play';
+    $('hRankMid').disabled = $('hRankFinal').disabled = $('hLobby').disabled = S.phase === 'play';   // 게임 중에 실수로 화면을 바꾸지 않게
+    if ($('gStart')) $('gStart').disabled = S.phase === 'play';
     const P = PLUGINS[S.game];
     $('hSkip').disabled = !(S.phase === 'play' && P && P.host && P.host.skip);
     gl.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.g === S.game); b.classList.toggle('done', !!S.done[b.dataset.g]); });
@@ -326,8 +367,15 @@ function runHost() {
         grid.append(h('div', { class: 'gc ' + cl }, txt));
       }
     }
-    // 점수
-    const sc = $('hScore'); sc.innerHTML = '';
+    // 되돌리기 · 점수 기록
+    const bk = $('hBak'); if (bk) { bk.innerHTML = '';
+      for (const id in S.bak) { const gg = GAME(id); if (gg) bk.append(h('button', { class: 'gold', onclick: () => { if (ask(`"${gg.name}" 게임을 다시 하느라 지운 점수(${new Date(S.bak[id].at).toLocaleTimeString('ko-KR', { hour12: false })})로 되돌려요. 지금 진행 중인 이 게임 결과는 버려져요.`, '되돌리기')) restoreGame(id); } }, `↩ ${gg.name} 점수 되돌리기`)); }
+      if (!bk.children.length) bk.append(h('span', { class: 'mute' }, '되돌릴 점수 없음 (끝난 게임을 다시 하면 여기에 되돌리기 버튼이 생겨요)')); }
+    const lg = $('hLog'); if (lg) lg.innerHTML = S.log.slice().reverse().map(e => { const gg = GAME(e.g); return `<div><b>${new Date(e.t).toLocaleTimeString('ko-KR', { hour12: false, hour: '2-digit', minute: '2-digit' })} ${gg ? esc(gg.name) : ''}</b>  ${(e.s || []).map((v, k) => (k + 1) + '반 ' + v).join(' · ')}</div>`; }).join('') || '<div class="mute">게임이 끝날 때마다 반별 점수가 여기에 남아요. 쉬는 시간마다 휴대폰으로 사진을 찍어 두세요.</div>';
+    // 점수 (감점 칸을 입력하는 중에는 다시 그리지 않는다)
+    const sc = $('hScore');
+    if (sc.contains(document.activeElement)) return;
+    sc.innerHTML = '';
     const head = h('tr', {}, h('th', {}, '반'), ...GAME_LIST.map(gg => h('th', {}, gg.name, h('small', {}, ` /${gg.max}`))), h('th', {}, '감점'), h('th', {}, '합계'), h('th', {}, '순위'));
     sc.append(head);
     for (let c = 1; c <= EV.CLASSES; c++) {
@@ -336,7 +384,14 @@ function runHost() {
         const raw = (S.raw[gg.id] || {})[c];
         const live = gg.id === S.game && S.phase === 'play' ? gameScore(S, gg)[c] : null;
         const pr = st.per[gg.id] ? st.per[gg.id][c] : live;
-        row.append(h('td', { class: gg.id === S.game ? 'cur' : '' }, raw == null ? '-' : String(Math.round(raw * 10) / 10), pr != null ? h('small', {}, ` → ${pr}점`) : ''));
+        const ov = S.ovr[gg.id] && S.ovr[gg.id][c] != null && S.ovr[gg.id][c] !== '';
+        const td = h('td', { class: (gg.id === S.game ? 'cur' : '') + (ov ? ' ovr' : ''), title: S.done[gg.id] ? '두 번 눌러 환산 점수 직접 고치기' : '' }, raw == null ? '-' : String(Math.round(raw * 10) / 10), pr != null ? h('small', {}, ` → ${pr}점${ov ? ' ✎' : ''}`) : '');
+        if (S.done[gg.id]) td.ondblclick = () => {
+          const v = prompt(`${c}반 ${gg.name} 환산 점수를 직접 넣어요 (0~${gg.max}).\n비워 두고 확인하면 원래 계산한 점수로 돌아가요.`, ov ? String(S.ovr[gg.id][c]) : '');
+          if (v == null) return; S.ovr[gg.id] = S.ovr[gg.id] || {};
+          if (v.trim() === '') delete S.ovr[gg.id][c]; else S.ovr[gg.id][c] = Math.max(0, Math.min(gg.max, Math.round(+v) || 0));
+          S.feed.unshift({ t: now(), text: `${c}반 ${gg.name} 점수를 직접 ${v.trim() === '' ? '원래대로 돌림' : '고침 → ' + S.ovr[gg.id][c] + '점'}` }); publish(); };
+        row.append(td);
       }
       const inp = h('input', { type: 'number', min: '0', step: '1', value: String(S.ded[c] || 0), class: 'ded' });
       inp.onchange = () => { S.ded[c] = Math.max(0, +inp.value || 0); publish(); };
@@ -873,10 +928,17 @@ function raceMe(id, tries, lockMs) {
 // =====================================================================
 //  시작
 // =====================================================================
+// 화면이 꺼지거나 절전되지 않게 (진행자 노트북·전자칠판)
+function keepAwake() {
+  if (!('wakeLock' in navigator)) return; let lock = null;
+  const get = () => { if (document.visibilityState === 'visible' && !lock) navigator.wakeLock.request('screen').then(l => { lock = l; l.addEventListener('release', () => { lock = null; }); }).catch(() => {}); };
+  get(); document.addEventListener('visibilitychange', get); addEventListener('click', get);
+}
 function boot() {
   const role = params.get('role');
   if (!role) { $('setup').classList.remove('hide'); return setupScreen(); }
-  if (role === 'host') runHost();
+  if (role === 'host' || role === 'board') keepAwake();
+  if (role === 'host') loadHostState().then(runHost);
   else if (role === 'board') runBoard(+params.get('cls') || 1);
   else if (role === 'rep' && !params.get('cls')) runJoin();
   else if (role === 'rep') runRep(+params.get('cls') || 1, +params.get('seat') || 1);
