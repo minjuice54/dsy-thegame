@@ -4,6 +4,7 @@
 'use strict';
 const PRACTICE_URL = 'https://숏.한국/dsy/연습게임/';
 const PRACTICE_MS = 10 * 60 * 1000;
+const REP_SHORT = '숏.한국/dsy/대표';
 const REP_URL_TEXT = 'minjuice54.github.io/dsy-thegame/event/?role=rep';
 const GIMG = n => 'assets/guide/' + n;
 
@@ -13,25 +14,25 @@ const GUIDE = [
   { id: 'open', name: '오프닝 (로고)',
     note: '"크롬북을 덮고 화면을 봐 주세요. DSY : THE GAME, 최강반을 가려라!"' },
   { id: 'areas', name: '6개 영역 소개',
-    note: '여러분은 6개의 영역에서 대결을 펼칩니다! 기억력의 인지, 눈썰미의 관찰, 계산의 수리, 몸으로 하는 신체, 말의 언어, 머리를 쓰는 추리. 반에서 잘하는 친구가 다 다르니까 모두가 주인공이에요.' },
+    note: '여러분은 6개의 영역에서 대결을 펼칩니다!\n암기능력을 펼칠 수 있는 인지영역\n주의력과 집중력을 펼칠 수 있는 관찰영역\n공간지각 능력을 펼칠 수 있는 수리영역\n순발력과 운동능력을 보여줄 수 있는 신체영역\n어휘력을 뽐낼 수 있는 언어영역\n날카로운 추리능력을 펼칠 수 있는 추리영역\n가장 자신 있는 영역에서 여러분들의 재능을 발휘해 주세요!' },
   { id: 'score', name: '점수 방식',
-    note: '게임마다 점수를 만점 기준으로 바꿔 더해요. 신체 200점, 나머지 100점, 모두 700점. 게임이 끝날 때마다 이번 게임 순위와 종합 순위가 나와요.' },
+    note: '신체영역을 제외한 모든 영역은 영역별로 네 명의 대표를 선정하여 게임을 진행합니다.\n선착순 게임은 모두 먼저 맞힌 세 반에게 각각 30점, 20점, 10점을 부여하고, 영역마다 1등 반을 기준으로 점수를 환산하여 계산해요.\n가장 게임이 많은 신체영역은 200점, 나머지 영역들은 100점을 만점으로 하고 모두 합하여 700점입니다.\n가장 주의해야 할 점은 감점이 있다는 것입니다.\n게임이 진행되는 동안 영역별 대표를 제외한 다른 학생이 답을 외치거나 말하는 순간!! 교실에 계시는 선생님께서 체크해 주시면 다음 교시에 자동으로 점수를 감점할 예정입니다.\n절대로 절대로~~ 대표가 아닌 학생이 다른 학생들이 들을 수 있게 답을 얘기하는 일이 있어서는 안 됩니다!!' },
   { id: 'game', g: 'flags', name: '만국기', area: '인지영역', tags: ['대표 4명', '반별 합산', '100점'],
     rules: ['국기가 한 장씩 빠르게 지나가요. 잘 보고 외워요.', '국기 판에서 방금 본 국기를 <b>정해진 개수만큼</b> 골라 제출해요. (30초)', '비슷하게 생긴 <b>함정 국기</b>를 조심!', '맞힌 만큼 점수, 다 맞히면 빠를수록 보너스. 대표 4명 점수를 더해요.'],
     shots: [['flags1.webp', '① 지나가는 국기를 외워요'], ['flags2.webp', '② 본 국기를 개수에 맞춰 골라요'], ['flags3.webp', '전자칠판에서도 같은 화면을 함께 봐요']],
-    note: '만국기는 대표 4명이 모두 각자 풀고 점수를 더해요. 개수를 딱 맞춰야 제출돼요.' },
+    note: '첫 번째, 인지영역의 게임은 만국기 외우기입니다.\n첫 번째 게임인 만큼 선착순이 아니고, 대표 4명이 모두 각자 풀어 점수를 더하는 방식으로 점수를 집계합니다.\n화면에 차례로 나오는 국기들을 외워서 외운 국기를 찾는 게임입니다. 제출해야 하는 국기의 개수를 딱 맞춰야 제출돼요.\n빨리 맞힐수록, 많이 맞힐수록 높은 점수를 받을 수 있습니다.' },
   { id: 'game', g: 'spot', name: '달라진 그림 찾기', area: '관찰영역', tags: ['대표 4명', '선착순 1·2·3등', '100점'],
     rules: ['그림을 <b>50초</b> 동안 외워요. 커튼이 닫혔다 열리면 <b>5곳</b>이 달라져 있어요.', '달라진 곳을 눌러 <b>✓ 표시</b>하고 제출! 기회 2번, 틀리면 10초 기다려요.', '틀려도 <b>맞은 곳은 초록 ✓로 남아요.</b> 나머지만 다시 찾으면 돼요.', '먼저 다 찾은 세 반 <b>30·20·10점</b>, 다 못 찾아도 <b>1곳당 2점!</b>'],
     shots: [['spot1.webp', '① 50초 동안 그림 외우기'], ['spot2.webp', '② 커튼이 닫히는 암실'], ['spot3.webp', '③ 달라진 곳을 눌러 표시']],
-    note: '7개 반 대표 28명이 같은 그림을 동시에 풀어요. 먼저 다 찾은 세 반이 30·20·10점, 나머지 반도 찾은 개수만큼 점수를 받아요.' },
+    note: '다음은 관찰영역의 달라진 그림 찾기입니다. 여기부터는 선착순이에요. 3등 반까지 나오면 다음 문제로 넘어갑니다.\n50초 동안 제시된 그림을 외우고 달라진 곳을 찾아 제출합니다.\n제출 기회는 두 번이고 첫 번째 제출에서 맞힌 곳과 틀린 곳을 확인할 수 있습니다.\n먼저 정답을 다 찾은 세 반에게는 각각 30점, 20점, 10점을, 다 못 찾은 반에게도 1곳당 2점을 드립니다.' },
   { id: 'game', g: 'cube', name: '큐브 세기', area: '수리영역', tags: ['대표 4명', '선착순 1·2·3등', '100점'],
     rules: ['쌓인 큐브를 <b>돌려 보며</b> 모두 몇 개인지 세요.', '숫자를 넣고 제출! 기회 2번, 틀리면 10초 기다려요.', '먼저 맞힌 세 반이 <b>30·20·10점</b>을 받아요.', '3등이 나오면 정답 공개 → 다음 문제 3·2·1!'],
     shots: [['cube1.webp', '① 큐브를 끌어서 돌려 보기'], ['cube2.webp', '② 개수를 넣고 제출'], ['cube3.webp', '③ 정답 공개'], ['cube4.webp', '④ 다음 문제 카운트다운']],
-    note: '뒤에 숨은 큐브까지 세야 해요. 찍으면 기회만 날아가요.' },
+    note: '다음은 수리영역의 큐브 세기입니다.\n역시나 선착순 게임이라 정답 반이 세 반 나오면 바로 다음 문제로 넘어갑니다.\n빠르고 정확하게 정답을 맞히는 게 중요하겠죠?\n보이지 않는 위치에 있는 큐브까지 고려해서 그림 속 큐브가 총 몇 개인지 맞혀 주시면 됩니다.\n직접 그림을 돌려 볼 수도 있습니다! 제출 기회는 2번이고, 오답을 제출하면 10초 동안은 답을 제출할 수 없으니 신중하게 정답을 맞혀 주세요~' },
   { id: 'game', g: 'motion', name: '모션 게임 6종', area: '신체영역', tags: ['대표 14명', '반별 합산', '200점', '3교시 · 오늘은 설명만'],
     rules: ['전자칠판 <b>카메라 앞에서 몸으로</b> 하는 게임 6가지예요.', '게임마다 <b>2라운드</b>, 라운드마다 다른 대표가 나와요. (협동 벽은 2명씩)', '마음 바구니 → 두더지 잡기 → 장애물 피하기 → 나쁜 말 자르기 → 벽 통과하기 → 협동 벽 통과하기', '게임마다 점수가 자동으로 올라가요. 6게임 모두 합쳐 200점 만점!'],
     shots: [['motion1.webp', '① 마음 바구니 · 좋은 말 하트만 담기'], ['motion2.webp', '② 두더지 잡기 · 손발로 터치'], ['motion3.webp', '③ 장애물 피하기 · 점프! 숙이기!'], ['motion4.webp', '④ 나쁜 말 자르기 · 하트는 남기기'], ['motion5.webp', '⑤ 벽 통과하기 · 구멍 모양대로 자세'], ['motion6.webp', '⑥ 협동 벽 통과하기 · 두 명 합체 자세']],
-    note: '신체영역은 3교시에 전자칠판 카메라 앞에서 해요. 오늘은 화면만 보고 연습은 하지 않아요. 화면 속 막대 사람이 바로 대표 학생의 몸이에요.' },
+    note: '다음은 신체영역의 모션 게임입니다.\n모션 게임은 전자칠판의 카메라 앞에서 몸으로 하는 게임 6가지로 구성되어 있습니다.\n각 게임마다 2라운드로 진행되며 각 라운드마다 다른 대표가 나와야 합니다.\n특히 협동 벽 통과하기는 라운드별로 2명의 대표를 선발하여야 합니다.\n그러면 대표를 총 몇 명 뽑아야 할까요??? 그렇죠~~ 14명의 대표를 선발해야 합니다!!\n각 반 반장들은 잘 기억해 두었다가 대표 선발에 참고하십시오.\n가장 많은 인원이 투입되는 만큼 점수도 200점 만점으로 가장 높습니다.' },
   { id: 'game', g: 'calib', name: '모션 게임 시작 자세', area: '신체영역', tags: ['가장 중요!', '양팔 벌리고 가만히'],
     rules: ['칠판에서 <b>2m 앞 바닥 테이프</b> 위에 서요.', '<b>양팔을 옆으로 쭉 벌리고 가만히!</b> 카메라가 자동으로 확대돼 윤곽선에 맞춰져요.', '초록 막대가 다 찰 때까지(<b>약 2초</b>) 그대로 → 3·2·1 시작!', '발이 잘려 보여도 <b>뒤로 가지 마세요.</b> 다른 학생은 팔을 벌리지 말고 앉아 있어요.'],
     shots: [['calib1.webp', '① 양팔을 벌리면 화면이 윤곽선에 맞춰져요'], ['calib2.webp', '② 몸 크기 재는 중 · 그대로 있어요'], ['calib3.webp', '③ 3·2·1 시작!']],
@@ -39,21 +40,22 @@ const GUIDE = [
   { id: 'game', g: 'word', name: '히든 워드', area: '언어영역', tags: ['대표 4명', '선착순 1·2·3등', '100점'],
     rules: ['숨은 단어 하나를 맞혀요. 힌트 단어가 <b>40초마다 하나씩</b>, 최대 7개 열려요.', '글자 수 칸은 <b>4번째 힌트부터</b> 보여요.', '힌트마다 기회 2번, 틀리면 5초 기다려요.', '먼저 맞힌 세 반이 <b>30·20·10점</b>! 세 반이 나오면 다음 단어로.'],
     shots: [['word1.webp', '① 첫 번째 힌트'], ['word2.webp', '② 힌트가 하나씩 더 열려요'], ['word3.webp', '③ 정답 공개']],
-    note: '띄어쓰기는 상관없어요. 모르겠으면 패스하고 다음 힌트를 기다려도 돼요.' },
+    note: '다음은 언어영역의 히든 워드입니다.\n힌트를 보고 정답 단어를 맞히는 선착순 게임입니다. 마찬가지로 먼저 정답을 맞힌 세 반만 점수를 받을 수 있습니다.\n총 7개의 힌트가 순차적으로 공개되고, 세 반이 정답을 맞히면 바로 다음 문제로 넘어갑니다.\n네 번째 힌트부터는 글자 수도 함께 공개됩니다.' },
   { id: 'game', g: 'murdoku', name: '머토쿠', area: '추리영역', tags: ['대표 4명', '선착순 1·2·3등', '100점', '20분'],
     rules: ['사건 브리핑을 보고, 용의자들의 <b>단서</b>를 읽어요.', '가로줄·세로줄마다 사람(또는 증거물)이 <b>딱 하나씩</b>!', '<b>의자·러그·침대 칸에는 사람이 있을 수 있어요!</b> (책상·화분 칸은 안 돼요)', '<b>증거물과 같은 방</b>에 있던 사람이 범인! 먼저 맞힌 세 반 <b>30·20·10점</b>.'],
     shots: [['murdoku1.webp', '① 사건 브리핑'], ['murdoku2.webp', '② 단서를 읽고 사건 보드에 표시'], ['murdoku3.webp', '③ 다 놓으면 범인 지목']],
-    note: '머토쿠는 가장 어려워서 다음 화면에서 예시 사건을 함께 풀어 볼게요. 머토쿠를 하는 동안은 종합 순위가 비밀이에요.' },
+    note: '마지막 추리영역은 머토쿠 퀴즈입니다.\n스도쿠처럼 빈칸을 채워 가며 증거물과 같은 방에 있던 범인을 찾는 게임입니다.\n룰이 가장 어렵고 복잡해서 꼭꼭 연습 문제를 풀어 보셔야 합니다!!\n이번에도 선착순 게임으로 진행됩니다.\n예시 게임을 한 번 볼게요.' },
   { id: 'mdex', name: '머토쿠 예시', steps: 13,
+    notes: ["크롬북을 열고 같이 머토쿠 게임을 한 번 해 볼까요? (잠시 기다리기)\n다음을 누를 때마다 설명이 단계별로 진행돼요.", "가장 중요한 규칙은 가로줄, 세로줄마다 사람이나 증거물이 하나씩만 존재할 수 있다는 것입니다.\n예시 문제는 4×4 문제라 사람 세 명과 증거물 하나가 가로·세로줄을 하나씩 나눠 가져요.", "화분, 사물함, 책상 칸에는 사람이 설 수 없습니다.", "대신 침대나 의자, 러그에는 사람을 위치시킬 수 있습니다.", "그럼 예를 들어 도서부원을 볼까요? 도서부원은 창문 앞에 있다고 하네요. 그럼 도서부원과 창문 앞 칸을 눌러 도서부원을 놓아 보세요.", "그러면 도서부원과 같은 가로줄, 세로줄에는 아무도 있을 수 없어서 자동으로 X표가 채워졌어요.", "그럼 체육부장이 누워 있을 수 있는 침대가 하나밖에 안 남죠? 체육부장과 남은 침대를 눌러 체육부장을 놓아 보세요.", "반장은 책상 옆에 있어야 하는데 책상 앞뒤 양옆 중 가능한 칸이 앞쪽밖에 안 남았네요? 반장도 그 위치에 놓아 보세요.", "세 사람을 모두 놓았더니 남는 칸이 딱 하나 있죠~? 거기가 바로 증거물의 위치입니다!", "증거물까지 놓아야 범인을 지목할 수 있어요.", "증거물과 같은 방에 있는 사람은 누구인가요???", "맞아요. 바로 반장이죠~ 그러면 범인 지목을 눌러 반장을 범인으로 지목해 보세요.", "연습 게임에는 힌트가 있으니 연습하다가 막히면 힌트를 보세요. 본 게임에는 없습니다!!"],
     note: '[다음]을 누를 때마다 한 단계씩 풀려요. 화면의 설명을 읽어 주며 반 전체가 함께 답을 말해 보게 하세요.' },
   { id: 'common', name: '공통 규칙',
-    note: '대표가 아닌 학생이 답을 말하면 감점이에요. 응원은 마음껏 해도 돼요.' },
+    note: '여기까지 하고 나면 모든 게임을 대충 알게 되었습니다.\n공통적인 규칙을 설명하자면, 신체영역을 제외한 모든 게임은 4명의 대표가 반 대표로 게임을 진행합니다.\n각 영역이 시작되기 전, 대표는 대표 자리에 나와 학번 네 자리와 이름을 입력합니다.\n대표가 아닌 사람은 답을 얘기하면 될까요, 안 될까요? 당연히 안 되겠죠~~?\n대신 응원과 박수는 마음껏!! 하셔도 됩니다. 모든 문제는 전자칠판으로 함께 볼 수 있습니다.' },
   { id: 'practice', name: '연습 시간',
-    note: '이제 크롬북을 열고 연습 페이지로 들어가세요. 10분 동안 관심 있는 게임 2~3개를 해 보고, 맡고 싶은 게임을 생각해 두세요.' },
+    note: '그러면 지금부터 10분간 연습 게임을 진행해 보도록 하겠습니다.\n머토쿠 연습 게임을 먼저 끝내고 관심 있는 게임 2~3개를 한 번 해 보세요.\n내가 재능 있는 것 같은 영역을 골랐다면 반 대표에 지원해 보세요.' },
   { id: 'pick', name: '대표 정하기',
-    note: '반별로 담임 선생님과 대표를 정해요. 전자칠판 표를 눌러 이름을 써 넣을 수 있어요.' },
+    note: '반별로 상의하여 영역별 대표를 정해요. 전자칠판 표를 눌러 이름을 써 넣을 수 있어요.\n각 반에 들어가 계시는 선생님께서는 종이에도 영역별 대표를 작성할 수 있도록 지도해 주십시오.\n각 영역별 대표를 작성한 종이는 교실에 두고 게임 진행에 참고하면 되겠습니다.' },
   { id: 'seat', name: '대표석 준비',
-    note: '대표석 크롬북 4대에서 대표 입장 링크를 열고, 우리 반 번호를 눌러 주세요. 학번은 게임이 시작되기 직전에 그 게임 대표가 입력해요.' }
+    note: '대표 선정이 모두 끝난 반은 책상을 ㄷ자로 배치하고, 반장, 부반장, 선도부장까지 네 명의 크롬북을 대표용 크롬북으로 사용하겠습니다.\n네 명의 크롬북으로 대표용 웹앱에 접속해 주세요. (대표 링크: 숏.한국/dsy/대표)\n나머지 크롬북은 전부 넣어 주세요~' }
 ];
 const AREAS6 = [
   ['인지영역', '만국기', '스쳐 가는 국기를 외워서 골라라!', 'flags1.webp', '2교시'],
@@ -64,14 +66,16 @@ const AREAS6 = [
   ['추리영역', '머토쿠', '단서를 모아 범인을 지목하라!', 'murdoku1.webp', '4교시']
 ];
 const QUIZ = {"flags": {"q": "국기는 몇 개를 골라도 제출할 수 있다?", "a": "X", "why": "정해진 개수를 딱 맞춰야 제출돼요. (시간이 끝나면 고른 만큼 자동 제출)"}, "spot": {"q": "틀리게 제출하면 내가 한 표시가 모두 지워진다?", "a": "X", "why": "맞은 곳은 초록 체크로 남아요! 나머지만 다시 찾으면 돼요."}, "cube": {"q": "틀리면 바로 다시 답을 낼 수 있다?", "a": "X", "why": "10초 기다려야 해요. 기회는 문제마다 2번! 찍으면 손해예요."}, "calib": {"q": "모션 게임을 시작할 때는 양팔을 벌리고 가만히 서 있어야 한다?", "a": "O", "why": "카메라가 양팔 벌린 사람을 대표로 알아보고 화면을 맞춰요. 다른 친구는 팔을 벌리면 안 돼요!"}, "word": {"q": "한 반이 정답을 맞히면 바로 다음 단어로 넘어간다?", "a": "X", "why": "세 반이 맞힐 때까지 힌트가 계속 열려요. 먼저 맞힌 세 반이 30·20·10점!"}, "murdoku": {"q": "의자·러그·침대 칸에는 사람이 있을 수 있다?", "a": "O", "why": "앉거나 누워 있을 수 있어요! 책상·화분·사물함 칸에는 설 수 없어요."}};
+const QUIZ_NOTES = {"murdoku": ["그럼 이제 다시 크롬북을 잠시 닫아 둘게요~\n방금 설명을 잘 들었다면 O/X 퀴즈를 맞혀 봅시다.\n머토쿠 게임에서 의자, 러그, 침대 칸에는 사람이 있을 수 있나요??", "맞아요~ 앉거나 눕는 것 가능합니다. 대신 책상, 화분, 사물함 칸에는 사람이 설 수 없어요~!"]};
 const QUIZ_ON = ['murdoku'];   // 시간 때문에 머토쿠 + 공통 규칙 퀴즈만 (나머지는 QUIZ에 남겨 둠)
 // 게임 설명 뒤 OX 퀴즈 (다음을 누르면 정답 공개). 신체는 시작 자세 화면 뒤
 for (let k = GUIDE.length - 1; k >= 0; k--) {
   const sl = GUIDE[k], key = sl.g === 'motion' ? null : sl.g;
-  if (sl.id === 'game' && key && QUIZ[key] && QUIZ_ON.includes(key)) GUIDE.splice(k + 1, 0, { id: 'quiz', name: 'OX 퀴즈 · ' + (key === 'calib' ? '신체' : sl.name), steps: 2, ...QUIZ[key],
+  if (sl.id === 'game' && key && QUIZ[key] && QUIZ_ON.includes(key)) GUIDE.splice(k + 1, 0, { id: 'quiz', name: 'OX 퀴즈 · ' + (key === 'calib' ? '신체' : sl.name), steps: 2, ...QUIZ[key], notes: QUIZ_NOTES[key],
     note: '반 전체가 머리 위로 두 팔로 O 또는 X를 만들어 보게 하세요. [다음]을 누르면 정답이 나와요.' });
 }
-GUIDE.splice(GUIDE.findIndex(x => x.id === 'common') + 1, 0, { id: 'quiz', name: 'OX 퀴즈 · 공통 규칙', steps: 2, q: '대표가 아닌 친구가 답을 크게 말해 줘도 된다?', a: 'X', why: '감점이에요! 응원과 박수만 마음껏 해요.', note: '반 전체가 O·X를 만들어 보게 하세요.' });
+GUIDE.splice(GUIDE.findIndex(x => x.id === 'common') + 1, 0, { id: 'quiz', name: 'OX 퀴즈 · 공통 규칙', steps: 2, q: '대표가 아닌 친구가 답을 크게 말해 줘도 된다?', a: 'X', why: '감점이에요! 응원과 박수만 마음껏 해요.', note: '반 전체가 O·X를 만들어 보게 하세요.',
+  notes: ["이번에도 O/X 퀴즈를 진행해 볼까요?\n대표가 아닌 친구가 답을 크게 말해 주면 될까요?", "분명히 다른 사람이 답을 이야기하면 감점이라고 얘기했습니다~? 주의해 주세요!"] });
 const RULE_KEY = { motion: 'calib' };   // 게임 직전 규칙 카드: 신체영역은 시작 자세 설명을 보여 준다
 function guideEntry(gid) { const k = RULE_KEY[gid] || gid; return GUIDE.find(x => x.id === 'game' && x.g === k); }
 function guideRules(gid) { const e = guideEntry(gid); return e ? e.rules : []; }
@@ -126,6 +130,9 @@ const MOTION6 = [
 .gdPreSlide .p1 { font-size: 6vh; font-weight: 900; } .gdPreSlide .p1 b { color: var(--gold); }
 .gdPreSlide .gdPre { animation: none; } .gdPreSlide .gdPre .gdQR img { width: 30vh; height: 30vh; } .gdPreSlide .gdPre .gdUrl { font-size: 6vh; }
 .gdPreSlide .gdPre .p2 { font-size: 3.2vh; line-height: 1.5; text-align: left; } .gdPreSlide .p3 { font-size: 3.4vh; color: #d9cba6; } .gdPreSlide .p3 b { color: #fff; }
+.gdSeatRow { align-items: center; gap: 3vw; } .gdPlan svg { width: 40vw; max-height: 52vh; display: block; }
+.gdSeatR { display: flex; flex-direction: column; gap: 2.4vh; align-items: flex-start; } .gdSeatR .gdCheck b { color: var(--gold); }
+.gdSeatR .gdQR img { width: 16vh; height: 16vh; } .gdSeatR .gdUrl { font-size: 4.4vh; }
 .gdPre { display: flex; align-items: center; gap: 2.4vw; background: rgba(14,12,8,.85); border: 1px solid var(--line); border-radius: 16px; padding: 1.8vh 2.4vw; animation: rise .6s .6s both; }
 .gdPre .gdQR img { width: 19vh; height: 19vh; } .gdPre .pTxt { display: flex; flex-direction: column; gap: 1.4vh; align-items: flex-start; }
 .gdPre .p1 { font-size: 3.4vh; font-weight: 800; } .gdPre .p1 b { color: var(--gold); } .gdPre .gdUrl { font-size: 4.6vh; padding: 1vh 1.8vw; }
@@ -202,7 +209,7 @@ table.gdPick td:focus { border-color: var(--gold); }
 .gdSeats i.on { border: 2px solid var(--green); background: #1c3a2c; }
 .gdSeatN { font-size: 4.4vh; font-weight: 900; } .gdSeatN b { color: var(--green); }
 .gdSmall { font-size: 2.2vh; color: var(--mute); }
-#hGuideBox .gNow { font-size: 18px; font-weight: 900; margin: 8px 0 4px; } #hGuideBox .gNote { background: #0e0c08; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; line-height: 1.6; font-size: 15px; }
+#hGuideBox .gNow { font-size: 18px; font-weight: 900; margin: 8px 0 4px; } #hGuideBox .gNote { white-space: pre-line; background: #0e0c08; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; line-height: 1.6; font-size: 15px; }
 #hGuideBox .gExtra { margin-top: 8px; font-size: 14px; color: var(--mute); }
 .gjCard { max-width: 760px; margin: 6vh auto; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 4vh 3vw; }
 .gjCard h2 { margin: 0 0 1vh; color: var(--gold); } .gjBtns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 3vh; }
@@ -237,7 +244,7 @@ function guideHost(S, publish, now, online) {
     $('gStart').textContent = on ? '처음부터' : '설명 시작';
     $('gTimer').classList.toggle('hide', !(on && sl.id === 'practice'));
     $('gNow').textContent = on ? `${g.i + 1} / ${GUIDE.length} · ${sl.name}` + (sl.steps ? ` (${g.sub + 1}/${sl.steps}단계)` : '') + (GUIDE[g.i + 1] && !(sl.steps && g.sub < sl.steps - 1) ? `   → 다음: ${GUIDE[g.i + 1].name}` : '') : '설명 모드가 꺼져 있어요. [설명 시작]을 누르면 전자칠판이 설명 화면으로 바뀌어요.';
-    $('gNote').textContent = on ? '진행 멘트: ' + sl.note : '';
+    $('gNote').textContent = on ? '진행 멘트: ' + ((sl.notes && sl.notes[g.sub]) || sl.note) : '';
     $('gNote').classList.toggle('hide', !on);
     let extra = '';
     if (on && sl.id === 'practice') extra = '연습 남은 시간 ' + fmtTime(PRACTICE_MS - (now() - g.t));
@@ -357,11 +364,12 @@ function buildSlide(root, sl, cls, mem) {
     }
     root.append(head('PLAYERS', cls + '반 게임 대표 정하기'), html('div', 'gdSmall', '칸을 눌러 이름을 써요 · 게임마다 대표 4명, 신체영역은 모두 14명'), h('div', { class: 'gdPick2' }, left, right));
   } else if (sl.id === 'seat') {
-    root.append(head('SETUP', '대표석 크롬북 준비'), h('div', { class: 'gdCenter' }, h('div', { class: 'gdRow' },
-      h('div', { class: 'gdCheck' }, ...['크롬북 4대 충전 확인', '대표 입장 링크 열기', '"몇 반 대표석인가요?"에서 우리 반 누르기', '크롬북 소리 끄기', '쉬는 시간에 책상 ㄷ자 + 대표석 배치'].map(t => h('div', {}, t))),
-      h('div', { style: 'display:flex;flex-direction:column;align-items:center;gap:1.4vh' }, h('div', { class: 'gdQR' }, h('img', { src: GIMG('qr-rep.png'), alt: '' })), h('div', { class: 'gdSmall' }, REP_URL_TEXT))),
-      h('div', { class: 'gdSeatN', 'data-n': '-1' }), h('div', { class: 'gdSeats' }, h('i'), h('i'), h('i'), h('i')),
-      html('div', 'gdSmall', '학번은 지금 넣지 않아요. 게임이 시작되기 직전에 <b>그 게임 대표</b>가 입력해요.')));
+    const plan = h('div', { class: 'gdPlan' }); plan.innerHTML = "<svg viewBox='0 0 420 330' xmlns='http://www.w3.org/2000/svg' font-family='sans-serif'><rect x='2' y='2' width='416' height='326' rx='10' fill='#14110c' stroke='#5a4a30' stroke-width='2'/><rect x='120' y='12' width='180' height='22' rx='4' fill='#f3d27f'/><text x='210' y='28' text-anchor='middle' font-size='13' font-weight='800' fill='#1a1408'>전자칠판</text><rect x='22' y='70' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='60' y='70' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='326' y='70' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='364' y='70' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='22' y='108' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='60' y='108' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='326' y='108' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='364' y='108' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='22' y='146' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='60' y='146' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='326' y='146' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='364' y='146' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='22' y='184' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='60' y='184' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='326' y='184' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='364' y='184' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='22' y='222' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='60' y='222' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='326' y='222' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='364' y='222' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='22' y='260' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='60' y='260' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='326' y='260' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='364' y='260' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='108' y='292' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='144' y='292' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='180' y='292' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='216' y='292' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='252' y='292' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='288' y='292' width='34' height='24' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><rect x='140' y='140' width='140' height='86' rx='10' fill='none' stroke='#f3d27f' stroke-width='2' stroke-dasharray='6 4'/><rect x='152' y='156' width='46' height='26' rx='4' fill='#f3d27f' fill-opacity='.9'/><text x='175' y='174' text-anchor='middle' font-size='12' font-weight='800' fill='#1a1408'>💻</text><rect x='152' y='192' width='46' height='26' rx='4' fill='#f3d27f' fill-opacity='.9'/><text x='175' y='210' text-anchor='middle' font-size='12' font-weight='800' fill='#1a1408'>💻</text><rect x='222' y='156' width='46' height='26' rx='4' fill='#f3d27f' fill-opacity='.9'/><text x='245' y='174' text-anchor='middle' font-size='12' font-weight='800' fill='#1a1408'>💻</text><rect x='222' y='192' width='46' height='26' rx='4' fill='#f3d27f' fill-opacity='.9'/><text x='245' y='210' text-anchor='middle' font-size='12' font-weight='800' fill='#1a1408'>💻</text><text x='210' y='246' text-anchor='middle' font-size='14' font-weight='900' fill='#f3d27f'>대표석 4자리</text><text x='210' y='274' text-anchor='middle' font-size='11' fill='#b9a77f'>나머지 학생은 ㄷ자로 둘러앉아요</text></svg>";
+    root.append(head('SETUP', '책상 ㄷ자 배치 + 대표석 크롬북 준비'), h('div', { class: 'gdCenter' }, h('div', { class: 'gdRow gdSeatRow' }, plan,
+      h('div', { class: 'gdSeatR' },
+        h('div', { class: 'gdCheck' }, ...['책상을 <b>ㄷ자</b>로, 가운데에 <b>대표석 4자리</b>', '<b>반장·부반장·선도부장</b> 크롬북 4대를 대표석에', '대표 링크 접속 → "몇 반 대표석인가요?"에서 우리 반', '나머지 크롬북은 <b>모두 넣어요</b>'].map(t => html('div', '', t))),
+        h('div', { class: 'gdRow', style: 'gap:1.6vw' }, h('div', { class: 'gdQR' }, h('img', { src: GIMG('qr-rep.png'), alt: '' })), h('div', { class: 'gdUrl' }, REP_SHORT)))),
+      h('div', { class: 'gdSeatN', 'data-n': '-1' }), h('div', { class: 'gdSeats' }, h('i'), h('i'), h('i'), h('i'))));
   }
 }
 
