@@ -328,7 +328,7 @@ function buildSlide(root, sl, cls, mem) {
       h('div', { class: 'gdPre' },
         h('div', { class: 'gdQR' }, h('img', { src: GIMG('qr-practice.png'), alt: '' })),
         h('div', { class: 'pTxt' }, h('div', { class: 'gdUrl' }, PRACTICE_URL),
-          html('div', 'p2', '주소창에 입력하거나 QR을 찍어요.<br>줄인 주소로 안 들어가지면 <b>기술 구글 클래스룸</b>에 올린 링크로 들어와요.<br>먼저 들어온 친구는 <b>미리 해 봐도 돼요!</b>'))),
+          html('div', 'p2', '주소창에 입력하거나 QR을 찍어요.<br>줄인 주소로 안 들어가지면 <b>기술 구글 클래스룸 게시판</b>에 올린 링크로 들어와요.<br>먼저 들어온 친구는 <b>미리 해 봐도 돼요!</b>'))),
       html('div', 'p3', '📢 방송이 시작되면 <b>크롬북을 덮고</b> 화면을 봐요.'));
   } else if (sl.id === 'areas') {
     const grid = h('div', { class: 'gdAreas' });
@@ -357,7 +357,7 @@ function buildSlide(root, sl, cls, mem) {
   } else if (sl.id === 'mdex') {
     const hdx = head('EXAMPLE', '머토쿠 예시 사건 · 함께 풀어 봐요', '1 / ' + sl.steps + '단계');
     hdx.append(h('div', { class: 'gdMini' }, h('div', { class: 'gdQR' }, h('img', { src: GIMG('qr-practice.png'), alt: '' })),
-      h('div', {}, h('small', {}, '아직 못 들어왔다면'), h('b', {}, PRACTICE_URL), h('small', {}, '안 되면 기술 구글 클래스룸 링크로'))));
+      h('div', {}, h('small', {}, '아직 못 들어왔다면'), h('b', {}, PRACTICE_URL), h('small', {}, '안 되면 기술 구글 클래스룸 게시판 링크로'))));
     root.append(hdx,
       h('div', { class: 'gdFrame' }, h('iframe', { src: '../games/murdoku.html?guide&step=' + ((S.guide || {}).sub || 0), title: '머토쿠 예시' })));
     mem.sub = (S.guide || {}).sub || 0;
@@ -386,7 +386,7 @@ function buildSlide(root, sl, cls, mem) {
       html('div', 'gdBig', '크롬북에서 아래 주소로 들어가세요'),
       h('div', { class: 'gdRow' }, h('div', { class: 'gdUrl' }, PRACTICE_URL), h('div', { class: 'gdQR' }, h('img', { src: GIMG('qr-practice.png'), alt: '' }))),
       h('div', { class: 'gdTimer' }, '10:00'),
-      html('div', 'gdSmall', '줄인 주소로 안 들어가지면 <b>기술 구글 클래스룸</b>에 올린 링크로 들어와요'),
+      html('div', 'gdSmall', '줄인 주소로 안 들어가지면 <b>기술 구글 클래스룸 게시판</b>에 올린 링크로 들어와요'),
       html('div', 'gdBig', '관심 있는 게임 <b>2~3개</b>를 해 보고, <b>내가 맡고 싶은 게임</b>을 생각해 두세요')),
       h('div', { class: 'gdEnd hide' }, html('div', '', '<b>연습 끝!</b><span>크롬북을 닫고 앞을 봐 주세요</span>')));
   } else if (sl.id === 'pick') {
