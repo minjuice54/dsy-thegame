@@ -171,8 +171,18 @@ async function loadHostState() {
   } catch (e) {}
   return { s: null };
 }
+// 진행자 화면이 두 개 이상 열려 있으면 서로 덮어써 전자칠판이 깜빡인다 → 빨간 경고
+const HOST_ID = Math.random().toString(36).slice(2, 10);
+function dupBanner(show, text) {
+  let b = document.getElementById('dupWarn');
+  if (!b) { b = document.createElement('div'); b.id = 'dupWarn'; b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#b3001b;color:#fff;font:900 22px/1.4 sans-serif;padding:14px 20px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.6);display:none'; document.body.append(b); }
+  if (text) b.textContent = text; b.style.display = show ? 'block' : 'none';
+}
 function runHost(loaded) {
   document.body.classList.add('role-host');
+  let foreignAt = 0;
+  try { T.onState(r => { if (r && r.hid && r.hid !== HOST_ID && (r.hostNow || 0) > now() - 15000) foreignAt = now(); }); } catch (e) {}
+  setInterval(() => dupBanner(now() - foreignAt < 8000, '⚠ 다른 진행자 화면이 열려 있어요! 전자칠판이 깜빡이는 원인이에요. 지금 쓰는 이 창 하나만 남기고, 다른 컴퓨터·탭·휴대폰의 진행자 화면을 모두 닫아 주세요.'), 1000);
   const now = () => Date.now();
   const lastSeen = {};
   const SAVE = 'devilsplan-host-state';
@@ -194,7 +204,7 @@ function runHost(loaded) {
     feed(text) { S.feed.unshift({ t: now(), text }); S.feed = S.feed.slice(0, 30); }
   };
   function publish() {
-    S.v++; S.hostNow = now(); S.appv = APPV;
+    S.v++; S.hostNow = now(); S.appv = APPV; S.hid = HOST_ID;
     S.online = Object.keys(lastSeen).filter(online);
     T.publishState(S);
     try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) {}
@@ -416,7 +426,9 @@ function checkVersion(s) {
   const k = 'dsy-reload-' + s.appv; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) { return; }
   location.reload();
 }
-function onState(f) { T.onState(s => { if (!s) return; checkVersion(s); if (S && s.v < S.v && s.hostNow <= S.hostNow) return; offset = Date.now() - s.hostNow; S = fixState(s); f(); }); }
+const seenHosts = {};
+const watchHosts = () => setInterval(() => { const t = Date.now(), n = Object.values(seenHosts).filter(x => t - x < 8000).length; if (document.body) dupBanner(n > 1, '⚠ 진행자 화면이 두 개 이상 열려 있어요. 선생님께 알려 주세요!'); }, 1000);
+function onState(f) { if (!watchHosts.on) { watchHosts.on = 1; watchHosts(); } T.onState(s => { if (!s) return; checkVersion(s); if (s.hid) seenHosts[s.hid] = Date.now(); if (S && s.v < S.v && s.hostNow <= S.hostNow) return; offset = Date.now() - s.hostNow; S = fixState(s); f(); }); }
 
 // ---------- 효과음 (전자칠판, 소리 파일 없이 직접 합성) ----------
 const SFX = (() => {
