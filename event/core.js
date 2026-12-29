@@ -952,7 +952,13 @@ function boot() {
   if (!role) { $('setup').classList.remove('hide'); return setupScreen(); }
   if (role === 'host' || role === 'board') keepAwake();
   if (role === 'host') loadHostState().then(runHost);
-  else if (role === 'board') runBoard(+params.get('cls') || 1);
+  else if (role === 'board') {
+    if (params.has('view')) {                     // 진행자용 미리보기: 화면만 보고, 아무것도 보내지 않는다 (접속 현황·점수에 영향 없음)
+      T.send = () => {}; T.heartbeat = () => {}; T.publishState = () => {};
+      addEventListener('load', () => { const b = document.createElement('div'); b.textContent = '👀 진행자용 미리보기'; b.style.cssText = 'position:fixed;right:12px;bottom:10px;z-index:9999;background:#1a4d2e;color:#bff5cf;font:800 14px sans-serif;padding:6px 12px;border-radius:999px;opacity:.9'; document.body.append(b); });
+    }
+    runBoard(+params.get('cls') || 1);
+  }
   else if (role === 'rep' && !params.get('cls')) runJoin();
   else if (role === 'rep') runRep(+params.get('cls') || 1, +params.get('seat') || 1);
 }

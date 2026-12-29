@@ -45,6 +45,7 @@ PLUGINS.motion = {
   },
   board: {
     mount(el, cls) {
+      if (new URLSearchParams(location.search).has('view')) { el.append(h('div', { class: 'mtFrame', style: 'display:flex;align-items:center;justify-content:center;font-size:4vh;color:#d9cba6;text-align:center' }, '👀 진행자용 미리보기\n모션 게임은 각 반 전자칠판 카메라로 진행돼요')); this.frame = null; return; }
       const f = h('iframe', { src: '../games/motion.html?event=1', class: 'mtFrame', allow: 'camera; fullscreen; autoplay' });
       el.append(f);
       this.frame = f; this.ready = false; this.seq = ((S && S.motionCmd) || {}).seq || 0;   // 새로 열었을 때 지난 명령은 다시 하지 않음
