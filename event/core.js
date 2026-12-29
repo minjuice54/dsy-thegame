@@ -283,6 +283,7 @@ function runHost(loaded) {
       publish(); return;
     }
     const P = PLUGINS[S.game];
+    if ((m.k === 'motion' || m.k === 'motionState') && PLUGINS.motion) { if (S.done.motion || S.game === 'motion') PLUGINS.motion.host.onMsg(ctx, m); return; }   // 모션 점수는 일시정지·게임 끝 뒤에 와도 받는다
     if (S.phase === 'play' && !S.paused && P && P.host && P.host.onMsg) P.host.onMsg(ctx, m);
   });
 

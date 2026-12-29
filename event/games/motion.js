@@ -15,7 +15,7 @@ const host = {
     S.motion[cls][m.game] = Math.max(0, Math.round(+m.score || 0));                       // 같은 게임을 다시 하면 마지막 기록으로
     S.raw.motion = S.raw.motion || {};
     S.raw.motion[cls] = Object.values(S.motion[cls]).reduce((a, b) => a + b, 0);
-    ctx.feed(`${cls}반 · ${m.name} ${S.motion[cls][m.game]}점`);
+    ctx.feed(`${cls}반 · ${m.name} ${S.motion[cls][m.game]}점 (합계 ${S.raw.motion[cls]}점)`);
     ctx.publish();
   }
 };

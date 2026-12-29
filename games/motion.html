@@ -1129,6 +1129,7 @@ function finish() {
     $('resTitle').textContent = game.name + ' · 1라운드 결과';
     $('resScore').textContent = G.score + '점'; $('resDetail').textContent = detail + ' · 이제 2라운드 대표가 나와 주세요';
     $('again').textContent = '2라운드 시작 →';
+    if (window.parent !== window) window.parent.postMessage({ type: 'motion-result', result: { game: 'motion', id: game.id, name: game.name + ' 1라운드', partial: true, rounds: [G.score], total: G.score, classScore: G.score * (game.players === 2 ? 2 : 1) } }, '*');   // 1라운드 점수도 바로 진행자에게
   } else {
     const total = MATCH.scores[0] + MATCH.scores[1];
     $('resTitle').textContent = game.name + ' · 최종 결과';
