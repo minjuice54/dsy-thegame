@@ -4,7 +4,8 @@
 'use strict';
 const PRACTICE_URL = 'https://숏.한국/dsy/연습게임/';
 const PRACTICE_MS = 10 * 60 * 1000;
-const PICK_MS = 10 * 60 * 1000;     // 대표 정하기 제한 시간
+const PICK_MS = 10 * 60 * 1000;
+const MPRACTICE_MS = 5 * 60 * 1000;   // 모션 게임 체험     // 대표 정하기 제한 시간
 const REP_SHORT = '숏.한국/dsy/대표';
 const REP_URL_TEXT = 'minjuice54.github.io/dsy-thegame/event/?role=rep';
 const GIMG = n => 'assets/guide/' + n;
@@ -52,12 +53,14 @@ const GUIDE = [
     note: '[다음]을 누를 때마다 한 단계씩 풀려요. 화면의 설명을 읽어 주며 반 전체가 함께 답을 말해 보게 하세요.' },
   { id: 'common', name: '공통 규칙',
     note: '여기까지 하고 나면 모든 게임을 대충 알게 되었습니다.\n공통적인 규칙을 설명하자면, 신체영역을 제외한 모든 게임은 4명의 대표가 반 대표로 게임을 진행합니다.\n각 영역이 시작되기 전, 대표는 대표 자리에 나와 학번 네 자리와 이름을 입력합니다.\n대표가 아닌 사람은 답을 얘기하면 될까요, 안 될까요? 당연히 안 되겠죠~~?\n대신 응원과 박수는 마음껏!! 하셔도 됩니다. 모든 문제는 전자칠판으로 함께 볼 수 있습니다.' },
+  { id: 'mpractice', name: '모션 게임 체험 (5분)',
+    note: '먼저 5분 동안 신체영역 모션 게임을 체험해 볼게요. 무슨 게임인지 알아야 대표에 지원할 수 있겠죠?\n전자칠판 화면에서 게임을 하나 골라 한 명씩 나와서 해 보세요. 칠판 앞 2m에 서서 양팔을 벌리고 가만히 있으면 시작돼요.\n다른 친구들은 자리에서 팔을 벌리지 말고 응원해 주세요. 크롬북은 아직 덮어 두세요!' },
   { id: 'practice', name: '연습 시간',
     note: '그러면 지금부터 10분간 연습 게임을 진행해 보도록 하겠습니다.\n머토쿠 연습 게임을 먼저 끝내고 관심 있는 게임 2~3개를 한 번 해 보세요.\n내가 재능 있는 것 같은 영역을 골랐다면 반 대표에 지원해 보세요.' },
   { id: 'pick', name: '대표 정하기',
     note: '반별로 상의하여 영역별 대표를 정해요. 전자칠판 표를 눌러 이름을 써 넣을 수 있어요.\n한 사람이 여러 번 출전하는 것은 괜찮지만, 한 번도 출전하지 않는 학생이 있으면 안 됩니다! 모두 한 번 이상 출전해 주세요.\n시간은 10분이에요. 화면이 넘어가면 더 이상 적을 수 없으니 시간 안에 꼭 다 적어 주세요.\n각 반에 들어가 계시는 선생님께서는 종이에도 영역별 대표를 작성할 수 있도록 지도해 주십시오.\n각 영역별 대표를 작성한 종이는 교실에 두고 게임 진행에 참고하면 되겠습니다.' },
   { id: 'seat', name: '대표석 준비',
-    note: '대표 선정이 모두 끝난 반은 책상을 ㄷ자로 배치하고, 반장, 부반장, 선도부장까지 네 명의 크롬북을 대표용 크롬북으로 사용하겠습니다.\n네 명의 크롬북으로 대표용 웹앱에 접속해 주세요. (대표 링크: 숏.한국/dsy/대표)\n나머지 크롬북은 전부 넣어 주세요~' }
+    note: '대표 선정이 모두 끝난 반은 반장, 부반장, 선도부장까지 네 명의 크롬북을 대표용 크롬북으로 사용하겠습니다.\n네 명의 크롬북으로 대표용 웹앱에 접속해 주세요. (대표 링크: 숏.한국/dsy/대표)\n나머지 크롬북은 전부 넣어 주세요~' }
 ];
 const AREAS6 = [
   ['인지영역', '만국기', '스쳐 가는 국기를 외워서 골라라!', 'flags1.webp', '2교시'],
@@ -187,6 +190,8 @@ table.gdT tr.sum td { border-top: 2px solid var(--gold); font-weight: 900; }
 .gdQR { background: #fff; padding: 1vh; border-radius: 12px; } .gdQR img { width: 22vh; height: 22vh; display: block; image-rendering: pixelated; }
 .gdTimer { font-family: "Courier New", monospace; font-size: 13vh; font-weight: 900; color: var(--silver); line-height: 1; }
 .gdTimer.low { color: #ff8a8a; }
+.gdMPRow { flex: 1; min-height: 0; display: flex; gap: 1.6vw; } .gdMPRow .gdFrame { flex: 1; }
+.gdMPSide { width: 26vw; display: flex; flex-direction: column; gap: 3vh; justify-content: center; } .gdMPSide .gdTimer { font-size: 10vh; text-align: center; } .gdMPSide .gdCheck b { color: var(--gold); }
 .gdEnd { position: absolute; inset: 0; background: rgba(10,9,7,.94); display: grid; place-items: center; text-align: center; animation: gdIn .4s; z-index: 3; }
 .gdEnd b { display: block; font-size: 9vh; color: var(--gold); } .gdEnd span { font-size: 4vh; }
 table.gdPick { border-collapse: separate; border-spacing: .5vw .8vh; width: 92vw; }
@@ -256,12 +261,13 @@ function guideHost(S, publish, now, online) {
     const on = S.phase === 'guide', g = G(), sl = GUIDE[g.i];
     $('gPrev').disabled = $('gNext').disabled = $('gEnd').disabled = !on;
     $('gStart').textContent = on ? '처음부터' : '설명 시작';
-    $('gTimer').classList.toggle('hide', !(on && (sl.id === 'practice' || sl.id === 'pick')));
+    $('gTimer').classList.toggle('hide', !(on && (sl.id === 'practice' || sl.id === 'pick' || sl.id === 'mpractice')));
     $('gNow').textContent = on ? `${g.i + 1} / ${GUIDE.length} · ${sl.name}` + (sl.steps ? ` (${g.sub + 1}/${sl.steps}단계)` : '') + (GUIDE[g.i + 1] && !(sl.steps && g.sub < sl.steps - 1) ? `   → 다음: ${GUIDE[g.i + 1].name}` : '') : '설명 모드가 꺼져 있어요. [설명 시작]을 누르면 전자칠판이 설명 화면으로 바뀌어요.';
     $('gNote').textContent = on ? '진행 멘트: ' + ((sl.notes && sl.notes[g.sub]) || sl.note) : '';
     $('gNote').classList.toggle('hide', !on);
     let extra = '';
     if (on && sl.id === 'practice') extra = '연습 남은 시간 ' + fmtTime(PRACTICE_MS - (now() - g.t));
+    if (on && sl.id === 'mpractice') extra = '모션 체험 남은 시간 ' + fmtTime(MPRACTICE_MS - (now() - g.t)) + ' · 전자칠판마다 카메라 허용이 필요해요';
     if (on && sl.id === 'pick') { const l = PICK_MS - (now() - g.t); extra = '대표 정하기 남은 시간 ' + fmtTime(l) + ' · 다음으로 넘기면 전자칠판의 대표 표에 더 이상 적을 수 없어요.'; }
     if (on && sl.id === 'seat') { const cnt = seatCounts(S); extra = '대표석 준비: ' + CLS().map(c => `${c}반 ${cnt[c]}/4`).join(' · '); }
     $('gExtra').textContent = extra;
@@ -292,8 +298,8 @@ function guideBoard(main, cls, mem) {
     if (st) st.textContent = `${g.sub + 1} / ${sl.steps}단계`;
     if (f) { try { f.contentWindow.postMessage({ guideStep: g.sub }, '*'); } catch (e) {} } }
   if (sl.id === 'quiz' && mem.sub !== g.sub) { mem.sub = g.sub; const r = main.querySelector('.gd'); if (r) r.classList.toggle('rev', g.sub >= 1); if (g.sub >= 1 && typeof SFX !== 'undefined') try { SFX.win(); } catch (e) {} }
-  if (sl.id === 'practice') {
-    const left = PRACTICE_MS - (hostNow() - g.t), t = main.querySelector('.gdTimer');
+  if (sl.id === 'practice' || sl.id === 'mpractice') {
+    const left = (sl.id === 'practice' ? PRACTICE_MS : MPRACTICE_MS) - (hostNow() - g.t), t = main.querySelector('.gdTimer');
     if (t) { t.textContent = fmtTime(left); t.classList.toggle('low', left < 60000); }
     const end = main.querySelector('.gdEnd'); if (end) end.classList.toggle('hide', left > 0);
   }
@@ -322,7 +328,7 @@ function buildSlide(root, sl, cls, mem) {
       h('div', { class: 'gdPre' },
         h('div', { class: 'gdQR' }, h('img', { src: GIMG('qr-practice.png'), alt: '' })),
         h('div', { class: 'pTxt' }, h('div', { class: 'gdUrl' }, PRACTICE_URL),
-          html('div', 'p2', '주소창에 입력하거나 QR을 찍어요.<br>먼저 들어온 친구는 <b>미리 해 봐도 돼요!</b>'))),
+          html('div', 'p2', '주소창에 입력하거나 QR을 찍어요.<br>줄인 주소로 안 들어가지면 <b>기술 구글 클래스룸</b>에 올린 링크로 들어와요.<br>먼저 들어온 친구는 <b>미리 해 봐도 돼요!</b>'))),
       html('div', 'p3', '📢 방송이 시작되면 <b>크롬북을 덮고</b> 화면을 봐요.'));
   } else if (sl.id === 'areas') {
     const grid = h('div', { class: 'gdAreas' });
@@ -351,7 +357,7 @@ function buildSlide(root, sl, cls, mem) {
   } else if (sl.id === 'mdex') {
     const hdx = head('EXAMPLE', '머토쿠 예시 사건 · 함께 풀어 봐요', '1 / ' + sl.steps + '단계');
     hdx.append(h('div', { class: 'gdMini' }, h('div', { class: 'gdQR' }, h('img', { src: GIMG('qr-practice.png'), alt: '' })),
-      h('div', {}, h('small', {}, '아직 못 들어왔다면'), h('b', {}, PRACTICE_URL))));
+      h('div', {}, h('small', {}, '아직 못 들어왔다면'), h('b', {}, PRACTICE_URL), h('small', {}, '안 되면 기술 구글 클래스룸 링크로'))));
     root.append(hdx,
       h('div', { class: 'gdFrame' }, h('iframe', { src: '../games/murdoku.html?guide&step=' + ((S.guide || {}).sub || 0), title: '머토쿠 예시' })));
     mem.sub = (S.guide || {}).sub || 0;
@@ -368,11 +374,19 @@ function buildSlide(root, sl, cls, mem) {
       html('div', '', '<i>🔢</i>게임이 시작되기 전, 대표는 <b>학번 4자리와 이름</b>을 입력해요.'),
       html('div', 'warn', '<i>🤫</i>대표가 아닌 학생이 <b>답을 소리 내어 말하면 감점</b>이에요!'),
       html('div', '', '<i>📣</i>응원과 박수는 <b>마음껏!</b> 문제는 전자칠판으로 함께 봐요.'))));
+  } else if (sl.id === 'mpractice') {
+    root.classList.add('gdMP');
+    root.append(head('PRACTICE', '신체영역 · 모션 게임 체험'), h('div', { class: 'gdMPRow' },
+      h('div', { class: 'gdFrame' }, h('iframe', { src: '../games/motion.html?solo&guide', allow: 'camera; fullscreen; autoplay', title: '모션 게임 체험' })),
+      h('div', { class: 'gdMPSide' }, h('div', { class: 'gdTimer' }, '5:00'),
+        h('div', { class: 'gdCheck' }, ...['화면에서 <b>게임을 골라</b> 한 명씩 해 봐요', '칠판 앞 <b>2m 테이프</b>에 서서', '<b>양팔을 벌리고 가만히!</b> 초록 막대가 차면 시작', '다른 친구는 <b>팔을 벌리지 않아요</b>', '크롬북은 <b>아직 덮어 둬요</b>'].map(t => html('div', '', t))))),
+      h('div', { class: 'gdEnd hide' }, html('div', '', '<b>체험 끝!</b><span>이제 크롬북으로 다른 게임을 연습해요</span>')));
   } else if (sl.id === 'practice') {
     root.append(head('PRACTICE', '연습 시간 · 크롬북을 열어요!'), h('div', { class: 'gdCenter' },
       html('div', 'gdBig', '크롬북에서 아래 주소로 들어가세요'),
       h('div', { class: 'gdRow' }, h('div', { class: 'gdUrl' }, PRACTICE_URL), h('div', { class: 'gdQR' }, h('img', { src: GIMG('qr-practice.png'), alt: '' }))),
       h('div', { class: 'gdTimer' }, '10:00'),
+      html('div', 'gdSmall', '줄인 주소로 안 들어가지면 <b>기술 구글 클래스룸</b>에 올린 링크로 들어와요'),
       html('div', 'gdBig', '관심 있는 게임 <b>2~3개</b>를 해 보고, <b>내가 맡고 싶은 게임</b>을 생각해 두세요')),
       h('div', { class: 'gdEnd hide' }, html('div', '', '<b>연습 끝!</b><span>크롬북을 닫고 앞을 봐 주세요</span>')));
   } else if (sl.id === 'pick') {
@@ -393,9 +407,9 @@ function buildSlide(root, sl, cls, mem) {
     root.append(hd, html('div', 'pkRule', '🙋 <b>모든 학생이 한 번 이상</b> 출전해야 해요! 한 사람이 <b>여러 게임에 나가는 것은 괜찮아요.</b>'), html('div', 'gdSmall pkMsg', ''), h('div', { class: 'gdPick2' }, left, right));
   } else if (sl.id === 'seat') {
     const plan = h('div', { class: 'gdPlan' }); plan.innerHTML = "<svg viewBox='0 0 420 330' xmlns='http://www.w3.org/2000/svg' font-family='sans-serif'><rect x='2' y='2' width='416' height='326' rx='10' fill='#14110c' stroke='#5a4a30' stroke-width='2'/><rect x='120' y='12' width='180' height='22' rx='4' fill='#f3d27f'/><text x='210' y='28' text-anchor='middle' font-size='13' font-weight='800' fill='#1a1408'>전자칠판</text><rect x='112' y='44' width='196' height='96' rx='8' fill='rgba(120,200,140,.06)' stroke='#6fbf8a' stroke-width='1.5' stroke-dasharray='5 4'/><text x='210' y='78' text-anchor='middle' font-size='12' font-weight='800' fill='#8fd6a6'>칠판 앞은 비워 두기</text><text x='210' y='96' text-anchor='middle' font-size='10' fill='#8fd6a6'>3교시 신체영역 자리</text><line x1='180' y1='126' x2='240' y2='126' stroke='#f3d27f' stroke-width='4' stroke-linecap='round'/><text x='248' y='130' font-size='9' fill='#f3d27f'>2m 테이프</text><rect x='30' y='60' width='22' height='32' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='22' cy='76' r='5' fill='#8a7550'/><rect x='70' y='60' width='22' height='32' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='62' cy='76' r='5' fill='#8a7550'/><rect x='368' y='60' width='22' height='32' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='398' cy='76' r='5' fill='#8a7550'/><rect x='328' y='60' width='22' height='32' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='358' cy='76' r='5' fill='#8a7550'/><rect x='30' y='102' width='22' height='32' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='22' cy='118' r='5' fill='#8a7550'/><rect x='70' y='102' width='22' height='32' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='62' cy='118' r='5' fill='#8a7550'/><rect x='368' y='102' width='22' height='32' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='398' cy='118' r='5' fill='#8a7550'/><rect x='328' y='102' width='22' height='32' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='358' cy='118' r='5' fill='#8a7550'/><rect x='30' y='144' width='22' height='32' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='22' cy='160' r='5' fill='#8a7550'/><rect x='70' y='144' width='22' height='32' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='62' cy='160' r='5' fill='#8a7550'/><rect x='368' y='144' width='22' height='32' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='398' cy='160' r='5' fill='#8a7550'/><rect x='328' y='144' width='22' height='32' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='358' cy='160' r='5' fill='#8a7550'/><rect x='30' y='186' width='22' height='32' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='22' cy='202' r='5' fill='#8a7550'/><rect x='70' y='186' width='22' height='32' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='62' cy='202' r='5' fill='#8a7550'/><rect x='368' y='186' width='22' height='32' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='398' cy='202' r='5' fill='#8a7550'/><rect x='328' y='186' width='22' height='32' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='358' cy='202' r='5' fill='#8a7550'/><rect x='130' y='258' width='34' height='22' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='147' cy='289' r='5' fill='#8a7550'/><rect x='172' y='258' width='34' height='22' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='189' cy='289' r='5' fill='#8a7550'/><rect x='214' y='258' width='34' height='22' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='231' cy='289' r='5' fill='#8a7550'/><rect x='256' y='258' width='34' height='22' rx='3' fill='#3a3226' stroke='#8a7550' stroke-width='1.5'/><circle cx='273' cy='289' r='5' fill='#8a7550'/><rect x='128' y='156' width='164' height='62' rx='10' fill='none' stroke='#f3d27f' stroke-width='2' stroke-dasharray='6 4'/><rect x='138' y='166' width='32' height='24' rx='4' fill='#f3d27f' fill-opacity='.9'/><text x='154' y='183' text-anchor='middle' font-size='11'>💻</text><circle cx='154' cy='202' r='5' fill='#f3d27f'/><rect x='176' y='166' width='32' height='24' rx='4' fill='#f3d27f' fill-opacity='.9'/><text x='192' y='183' text-anchor='middle' font-size='11'>💻</text><circle cx='192' cy='202' r='5' fill='#f3d27f'/><rect x='214' y='166' width='32' height='24' rx='4' fill='#f3d27f' fill-opacity='.9'/><text x='230' y='183' text-anchor='middle' font-size='11'>💻</text><circle cx='230' cy='202' r='5' fill='#f3d27f'/><rect x='252' y='166' width='32' height='24' rx='4' fill='#f3d27f' fill-opacity='.9'/><text x='268' y='183' text-anchor='middle' font-size='11'>💻</text><circle cx='268' cy='202' r='5' fill='#f3d27f'/><text x='210' y='236' text-anchor='middle' font-size='13' font-weight='900' fill='#f3d27f'>대표석 4자리</text><circle cx='120' cy='312' r='5' fill='#8a7550'/><text x='130' y='316' font-size='10' fill='#b9a77f'>의자 · 양옆은 가운데를, 뒤쪽·대표석은 칠판을 봐요 (책상 24개)</text></svg>";
-    root.append(head('SETUP', '책상 ㄷ자 배치 + 대표석 크롬북 준비'), h('div', { class: 'gdCenter' }, h('div', { class: 'gdRow gdSeatRow' }, plan,
+    root.append(head('SETUP', '대표석 크롬북 준비'), h('div', { class: 'gdCenter' }, h('div', { class: 'gdRow gdSeatRow' }, plan,
       h('div', { class: 'gdSeatR' },
-        h('div', { class: 'gdCheck' }, ...['책상을 <b>ㄷ자</b>로, 가운데에 <b>대표석 4자리</b>', '<b>반장·부반장·선도부장</b> 크롬북 4대를 대표석에', '대표 링크 접속 → "몇 반 대표석인가요?"에서 우리 반', '나머지 크롬북은 <b>모두 넣어요</b>'].map(t => html('div', '', t))),
+        h('div', { class: 'gdCheck' }, ...['책상은 미리 <b>ㄷ자</b>로! 가운데 <b>대표석 4자리</b> 확인', '<b>반장·부반장·선도부장</b> 크롬북 4대를 대표석에', '대표 링크 접속 → "몇 반 대표석인가요?"에서 우리 반', '나머지 크롬북은 <b>모두 넣어요</b>'].map(t => html('div', '', t))),
         h('div', { class: 'gdRow', style: 'gap:1.6vw' }, h('div', { class: 'gdQR' }, h('img', { src: GIMG('qr-rep.png'), alt: '' })), h('div', { class: 'gdUrl' }, REP_SHORT)))),
       h('div', { class: 'gdSeatN', 'data-n': '-1' }), h('div', { class: 'gdSeats' }, h('i'), h('i'), h('i'), h('i'))));
   }

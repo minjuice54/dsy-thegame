@@ -1153,10 +1153,11 @@ if (new URLSearchParams(location.search).has('solo')) {
     ['home', 'rsBtn'].forEach(id => { const b = document.getElementById(id); if (b) { b.onclick = go; b.textContent = '연습 목록으로'; } });
     if (document.getElementById('startOv') && typeof window.home === 'function') window.home = go;            // 머토쿠 '연습 끝!' → 처음으로
     const menu = document.getElementById('menu'), toMenu = document.getElementById('toMenu');                  // 모션 게임: 게임 고르는 화면에 버튼
-    if (menu && toMenu) { const b = document.createElement('button'); b.className = 'sub'; b.textContent = '← 연습 목록으로'; b.style.marginTop = '14px'; b.onclick = go; menu.append(b); }
+    if (menu && toMenu && !new URLSearchParams(location.search).has('guide')) { const b = document.createElement('button'); b.className = 'sub'; b.textContent = '← 연습 목록으로'; b.style.marginTop = '14px'; b.onclick = go; menu.append(b); }
   });
   const st = document.createElement('style'); st.textContent = '.solo #reps, .solo #repBtns, .solo .modes { display: none !important; }'; document.head.append(st);
   addEventListener('load', () => setTimeout(() => { const pb = document.querySelector('.mode[data-m="practice"]'); if (pb) pb.click(); }, 0));
+  if (new URLSearchParams(location.search).has('guide')) { const g2 = document.createElement('style'); g2.textContent = '#fs { display: none !important; }'; document.head.append(g2); }   // 1교시 설명 화면 안 체험
 }
 </script>
 </body>
