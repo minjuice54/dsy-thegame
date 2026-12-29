@@ -190,6 +190,7 @@ table.gdT tr.sum td { border-top: 2px solid var(--gold); font-weight: 900; }
 .gdQR { background: #fff; padding: 1vh; border-radius: 12px; } .gdQR img { width: 22vh; height: 22vh; display: block; image-rendering: pixelated; }
 .gdTimer { font-family: "Courier New", monospace; font-size: 13vh; font-weight: 900; color: var(--silver); line-height: 1; }
 .gdTimer.low { color: #ff8a8a; }
+.gdRulesBig .two { grid-column: 1 / -1; border: 2px solid var(--gold) !important; background: rgba(243,210,127,.14) !important; font-size: 3.8vh; font-weight: 800; } .gdRulesBig .two b { color: var(--gold); }
 .gdMPRow { flex: 1; min-height: 0; display: flex; gap: 1.6vw; } .gdMPRow .gdFrame { flex: 1; }
 .gdMPSide { width: 26vw; display: flex; flex-direction: column; gap: 3vh; justify-content: center; } .gdMPSide .gdTimer { font-size: 10vh; text-align: center; } .gdMPSide .gdCheck b { color: var(--gold); }
 .gdEnd { position: absolute; inset: 0; background: rgba(10,9,7,.94); display: grid; place-items: center; text-align: center; animation: gdIn .4s; z-index: 3; }
@@ -373,7 +374,8 @@ function buildSlide(root, sl, cls, mem) {
       html('div', '', '<i>💺</i>대표석에는 <b>크롬북 4대</b>. 게임마다 그 게임 대표 4명이 앉아요.'),
       html('div', '', '<i>🔢</i>게임이 시작되기 전, 대표는 <b>학번 4자리와 이름</b>을 입력해요.'),
       html('div', 'warn', '<i>🤫</i>대표가 아닌 학생이 <b>답을 소리 내어 말하면 감점</b>이에요!'),
-      html('div', '', '<i>📣</i>응원과 박수는 <b>마음껏!</b> 문제는 전자칠판으로 함께 봐요.'))));
+      html('div', '', '<i>📣</i>응원과 박수는 <b>마음껏!</b> 문제는 전자칠판으로 함께 봐요.'),
+      html('div', 'two', '<i>✌️</i>선착순 게임 제출 기회는 문제마다 <b>딱 2번!</b> 찍으면 기회만 날아가요. 틀리면 잠깐 기다려야 해요.'))));
   } else if (sl.id === 'mpractice') {
     root.classList.add('gdMP');
     root.append(head('PRACTICE', '신체영역 · 모션 게임 체험'), h('div', { class: 'gdMPRow' },
