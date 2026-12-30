@@ -40,8 +40,19 @@ PLUGINS.motion = {
       box.append(st); el.append(box);
     }
     const t = h('table', { class: 'mtab' }, h('tr', {}, h('th', {}, '반'), ...GAMES.map(g => h('th', {}, g[1]))));
-    for (let c = 1; c <= EV.CLASSES; c++) t.append(h('tr', {}, h('td', {}, c + '반'), ...GAMES.map(g => h('td', {}, String(((S.motion || {})[c] || {})[g[0]] ?? '-')))));
-    el.append(t);
+    for (let c = 1; c <= EV.CLASSES; c++) t.append(h('tr', {}, h('td', {}, c + '반'), ...GAMES.map(g => {
+      const td = h('td', { title: '두 번 눌러 점수 직접 넣기', style: 'cursor:pointer' }, String(((S.motion || {})[c] || {})[g[0]] ?? '-'));
+      td.ondblclick = () => {                              // 인식 문제 등으로 점수를 못 받은 반: 진행자가 직접 넣는다 (2인 게임은 2배 한 반 점수로)
+        const cur = ((S.motion || {})[c] || {})[g[0]];
+        const v = prompt(`${c}반 · ${g[1]} 점수를 직접 넣어요 (1·2라운드 합계${g[0] === 'coopwall' ? ', 2배 한 점수' : ''}).\n비워 두고 확인하면 이 게임 기록을 지워요.`, cur == null ? '' : String(cur));
+        if (v == null) return;
+        S.motion = S.motion || {}; S.motion[c] = S.motion[c] || {};
+        if (v.trim() === '') delete S.motion[c][g[0]]; else S.motion[c][g[0]] = Math.max(0, Math.round(+v) || 0);
+        S.raw.motion = S.raw.motion || {}; S.raw.motion[c] = Object.values(S.motion[c]).reduce((a, b) => a + b, 0);
+        ctx.feed(`${c}반 · ${g[1]} 점수를 직접 ${v.trim() === '' ? '지움' : '넣음 → ' + S.motion[c][g[0]] + '점'} (합계 ${S.raw.motion[c]}점)`); ctx.publish();
+      };
+      return td; })));
+    el.append(h('p', { class: 'mute', style: 'margin:6px 0' }, '칸을 두 번 누르면 그 반의 게임 점수를 직접 넣을 수 있어요 (인식이 안 된 반 등).'), t);
   },
   board: {
     mount(el, cls) {
